@@ -9,6 +9,11 @@ def missing_report(df):
     percent = (counts / len(df) * 100).round(2)
     return counts.to_frame("eksik").assign(yuzde=percent)
 
+def fill_children(df):
+    """children sütunundaki boşlukları 0 ile doldurur."""
+    df = df.copy()
+    df["children"] = df["children"].fillna(0).astype(int)
+    return df
 
 if __name__ == "__main__":
     df = load_raw()
