@@ -15,6 +15,13 @@ def fill_children(df):
     df["children"] = df["children"].fillna(0).astype(int)
     return df
 
+def add_has_agent(df):
+    """agent sütununu has_agent (1 = acenteyle, 0 = acentesiz) ile değiştirir."""
+    df = df.copy()
+    df["has_agent"] = df["agent"].notna().astype(int)
+    df = df.drop(columns="agent")
+    return df
+
 if __name__ == "__main__":
     df = load_raw()
     print(missing_report(df))
