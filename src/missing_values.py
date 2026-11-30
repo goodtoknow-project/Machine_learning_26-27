@@ -34,6 +34,24 @@ def fix_undefined(df):
     df = df[~bad]
     return df
 
+def check_missing(df):
+    """Temizlik sonrası kontrol. Sorun varsa hata verir."""
+    cols = ["children", "meal", "market_segment", "distribution_channel"]
+    assert df[cols].isna().sum().sum() == 0, "Hâlâ boş değer var"
+    assert not (df[cols] == "Undefined").any().any(), "Hâlâ Undefined var"
+    assert "agent" not in df.columns and "company" not in df.columns, "agent/company silinmemiş"
+    print("Kontrol başarılı ✓")
+
+
+def handle_missing(df):
+    """Kişi 1'in tüm temizlik adımlarını sırayla uygular."""
+    df = fill_children(df)
+    df = add_has_agent(df)
+    df = drop_company(df)
+    df = fix_undefined(df)
+    check_missing(df)
+    return df
+
 if __name__ == "__main__":
     df = load_raw()
     print(missing_report(df))
