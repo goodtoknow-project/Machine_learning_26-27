@@ -22,6 +22,10 @@ def add_has_agent(df):
     df = df.drop(columns="agent")
     return df
 
+def drop_company(df):
+    """%94'ü boş olan company sütununu siler."""
+    return df.drop(columns="company")
+
 if __name__ == "__main__":
     df = load_raw()
     print(missing_report(df))
