@@ -26,6 +26,14 @@ def drop_company(df):
     """%94'ü boş olan company sütununu siler."""
     return df.drop(columns="company")
 
+def fix_undefined(df):
+    """'Undefined' değerlerini düzeltir."""
+    df = df.copy()
+    df["meal"] = df["meal"].replace("Undefined", "SC")
+    bad = (df["market_segment"] == "Undefined") | (df["distribution_channel"] == "Undefined")
+    df = df[~bad]
+    return df
+
 if __name__ == "__main__":
     df = load_raw()
     print(missing_report(df))
