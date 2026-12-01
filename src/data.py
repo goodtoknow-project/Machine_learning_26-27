@@ -15,13 +15,6 @@ PROCESSED_DIR = ROOT / "data" / "processed"
 
 TARGET = "is_canceled"
 
-# Rezervasyonun sonucunu doğrudan veren sütunlar (veri sızıntısı) – künye 3.2
-LEAKAGE_COLS = ["reservation_status", "reservation_status_date"]
-
-# Rezervasyondan sonra değişebilen, tartışılacak sütunlar – künye 3.2
-SUSPECT_COLS = ["assigned_room_type", "booking_changes"]
-
-
 def load_raw(path: Path | str = RAW_PATH) -> pd.DataFrame:
     """Ham veriyi okur. Dosya yoksa ne yapılacağını söyler."""
     path = Path(path)
