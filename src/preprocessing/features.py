@@ -29,3 +29,29 @@ def add_adr_kisi_basi(df: pd.DataFrame) -> pd.DataFrame:
     toplam_misafir = df["adults"] + df["children"] + df["babies"]
     df["adr_kisi_basi"] = df["adr"] / toplam_misafir
     return df
+
+
+# Az kayıtlı segmentler, anlamca benzer büyük segmente katılıyor
+SEGMENT_BIRLESTIR = {
+    "Aviation": "Corporate",      # ikisi de iş amaçlı konaklama
+    "Complementary": "Direct",    # ikisi de otelle doğrudan ilişki
+}
+
+# lead_time aralıkları: 1 hafta, 1 ay, 3 ay, 6 ay
+LEAD_SINIRLAR = [-1, 7, 30, 90, 180, float("inf")]
+LEAD_ETIKETLER = ["0-7", "8-30", "31-90", "91-180", "180+"]
+
+def add_segment_lead(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Pazar segmenti ile rezervasyonun ne kadar önce yapıldığını birleştirir.
+    Örnek değer: "Online TA | 31-90"
+    - Aviation -> Corporate, Complementary -> Direct (az kayıtlı segmentler)
+    - lead_time sabit aralıklara bölünür (0-7 / 8-30 / 31-90 / 91-180 / 180+ gün)
+    Sınırlar sabit olduğu için veriden öğrenilmez, train/test sızıntısı olmaz.
+    Orijinal veri setini değiştirmez.
+    """
+    df = df.copy()
+    segment = df["market_segment"].replace(SEGMENT_BIRLESTIR)
+    lead = pd.cut(df["lead_time"], LEAD_SINIRLAR, labels=LEAD_ETIKETLER)
+    df["segment_lead"] = segment + " | " + lead.astype(str)
+    return df
