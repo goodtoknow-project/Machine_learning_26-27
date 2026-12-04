@@ -75,3 +75,29 @@ def add_segment_gece(df: pd.DataFrame) -> pd.DataFrame:
     gece = pd.cut(df["toplam_gece"], GECE_SINIRLAR, labels=GECE_ETIKETLER)
     df["segment_gece"] = segment + " | " + gece.astype(str)
     return df
+
+
+# GDS (küresel rezervasyon sistemleri) çok az kayıtlı; rezervasyonlarının neredeyse
+# tamamı acente segmentinden geldiği için TA/TO ile birleştiriliyor
+KANAL_BIRLESTIR = {"GDS": "TA/TO"}
+
+# adr (gecelik fiyat, €) aralıkları: 50 altı / 50-100 / 100-150 / 150 üstü
+FIYAT_SINIRLAR = [-1, 50, 100, 150, float("inf")]
+FIYAT_ETIKETLER = ["0-50", "50-100", "100-150", "150+"]
+
+def add_kanal_fiyat(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Rezervasyon kanalı ile gecelik fiyatı birleştirir.
+    Örnek değer: "TA/TO | 100-150"
+    - GDS -> TA/TO (az kayıtlı kanal)
+    - adr sabit aralıklara bölünür (0-50 / 50-100 / 100-150 / 150+ €)
+    Ham adr kullanılır: fiyat mevsim bilgisini de taşıdığı için otel/ay ortalamasına
+    göre göreli fiyattan daha güçlü çıktı.
+    Sınırlar sabit olduğu için veriden öğrenilmez, train/test sızıntısı olmaz.
+    Orijinal veri setini değiştirmez.
+    """
+    df = df.copy()
+    kanal = df["distribution_channel"].replace(KANAL_BIRLESTIR)
+    fiyat = pd.cut(df["adr"], FIYAT_SINIRLAR, labels=FIYAT_ETIKETLER)
+    df["kanal_fiyat"] = kanal + " | " + fiyat.astype(str)
+    return df
