@@ -133,6 +133,10 @@ def add_kanal_fiyat(df: pd.DataFrame) -> pd.DataFrame:
 PASKALYA = {2015: "2015-04-05", 2016: "2016-03-27", 2017: "2017-04-16"}
 HER_YIL_TATIL = ["01-01", "04-25", "05-01", "06-10", "08-15", "12-08", "12-25"]
 GERI_GELEN_TATIL = ["10-05", "11-01", "12-01"]   # + Corpus Christi, 2016'dan itibaren
+AY_NUMARASI = {
+    "January": 1, "February": 2, "March": 3, "April": 4, "May": 5, "June": 6,
+    "July": 7, "August": 8, "September": 9, "October": 10, "November": 11, "December": 12,
+}
 
 
 def portekiz_tatilleri() -> pd.DatetimeIndex:
@@ -159,11 +163,13 @@ def add_tatil_konaklama(df: pd.DataFrame) -> pd.DataFrame:
     Orijinal veri setini değiştirmez.
     """
     df = df.copy()
-    gelis = pd.to_datetime(
-        df["arrival_date_year"].astype(str) + "-" + df["arrival_date_month"] + "-"
-        + df["arrival_date_day_of_month"].astype(str),
-        format="%Y-%B-%d",
-    )
+    # Ay adı sözlükle sayıya çevriliyor: "%B" formatı bilgisayarın dil ayarına bağlı çalıştığı için
+    # dil ayarı değişirse (ör. Türkçe) hata verebilir
+    gelis = pd.to_datetime(pd.DataFrame({
+        "year": df["arrival_date_year"],
+        "month": df["arrival_date_month"].map(AY_NUMARASI),
+        "day": df["arrival_date_day_of_month"],
+    }))
     gece = df["stays_in_weekend_nights"] + df["stays_in_week_nights"]
     ayrilis = gelis + pd.to_timedelta(gece, unit="D")
 
