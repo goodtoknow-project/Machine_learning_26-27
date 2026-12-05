@@ -41,19 +41,26 @@ SEGMENT_BIRLESTIR = {
 LEAD_SINIRLAR = [-1, 7, 30, 90, 180, float("inf")]
 LEAD_ETIKETLER = ["0-7", "8-30", "31-90", "91-180", "180+"]
 
+# Gruplanmış veride 100 satırın altında kalan dilimler komşusuyla birleşiyor
+SEGMENT_LEAD_BIRLESTIR = {
+    "Corporate | 91-180": "Corporate | 91+",   # 58 satır
+    "Corporate | 180+": "Corporate | 91+",     # 33 satır
+}
+
 def add_segment_lead(df: pd.DataFrame) -> pd.DataFrame:
     """
     Pazar segmenti ile rezervasyonun ne kadar önce yapıldığını birleştirir.
     Örnek değer: "Online TA | 31-90"
     - Aviation -> Corporate, Complementary -> Direct (az kayıtlı segmentler)
     - lead_time sabit aralıklara bölünür (0-7 / 8-30 / 31-90 / 91-180 / 180+ gün)
+    - Corporate'in 91 gün üstü iki dilimi çok az kayıtlı, "Corporate | 91+" olarak birleşir
     Sınırlar sabit olduğu için veriden öğrenilmez, train/test sızıntısı olmaz.
     Orijinal veri setini değiştirmez.
     """
     df = df.copy()
     segment = df["market_segment"].replace(SEGMENT_BIRLESTIR)
     lead = pd.cut(df["lead_time"], LEAD_SINIRLAR, labels=LEAD_ETIKETLER)
-    df["segment_lead"] = segment + " | " + lead.astype(str)
+    df["segment_lead"] = (segment + " | " + lead.astype(str)).replace(SEGMENT_LEAD_BIRLESTIR)
     return df
 
 
@@ -61,19 +68,30 @@ def add_segment_lead(df: pd.DataFrame) -> pd.DataFrame:
 GECE_SINIRLAR = [-1, 0, 1, 3, 7, float("inf")]
 GECE_ETIKETLER = ["0", "1", "2-3", "4-7", "8+"]
 
+# Gündüz kullanımı (0 gece) her segmentte az kayıtlı ve aynı davranıyor (iptal %1–6),
+# bu yüzden beş dilim segmentten bağımsız tek dilimde birleşiyor
+SEGMENT_GECE_BIRLESTIR = {
+    "Corporate | 0": "Gündüz | 0",
+    "Direct | 0": "Gündüz | 0",
+    "Groups | 0": "Gündüz | 0",
+    "Offline TA/TO | 0": "Gündüz | 0",
+    "Online TA | 0": "Gündüz | 0",
+}
+
 def add_segment_gece(df: pd.DataFrame) -> pd.DataFrame:
     """
     Pazar segmenti ile toplam kalış süresini birleştirir.
     Örnek değer: "Groups | 1"
     - Segment birleştirmesi add_segment_lead ile aynı (SEGMENT_BIRLESTIR)
     - toplam_gece sabit aralıklara bölünür (0 / 1 / 2-3 / 4-7 / 8+ gece)
+    - 0 gecelik (gündüz kullanımı) dilimler segmentten bağımsız "Gündüz | 0" olarak birleşir
     toplam_gece sütunu yoksa add_toplam_gece ile önce oluşturulmalıdır.
     Orijinal veri setini değiştirmez.
     """
     df = df.copy()
     segment = df["market_segment"].replace(SEGMENT_BIRLESTIR)
     gece = pd.cut(df["toplam_gece"], GECE_SINIRLAR, labels=GECE_ETIKETLER)
-    df["segment_gece"] = segment + " | " + gece.astype(str)
+    df["segment_gece"] = (segment + " | " + gece.astype(str)).replace(SEGMENT_GECE_BIRLESTIR)
     return df
 
 
@@ -85,12 +103,19 @@ KANAL_BIRLESTIR = {"GDS": "TA/TO"}
 FIYAT_SINIRLAR = [-1, 50, 100, 150, float("inf")]
 FIYAT_ETIKETLER = ["0-50", "50-100", "100-150", "150+"]
 
+# Gruplanmış veride 100 satırın altında kalan dilim komşusuyla birleşiyor
+KANAL_FIYAT_BIRLESTIR = {
+    "Corporate | 100-150": "Corporate | 100+",   # 557 satır
+    "Corporate | 150+": "Corporate | 100+",      # 80 satır
+}
+
 def add_kanal_fiyat(df: pd.DataFrame) -> pd.DataFrame:
     """
     Rezervasyon kanalı ile gecelik fiyatı birleştirir.
     Örnek değer: "TA/TO | 100-150"
     - GDS -> TA/TO (az kayıtlı kanal)
     - adr sabit aralıklara bölünür (0-50 / 50-100 / 100-150 / 150+ €)
+    - Corporate kanalının 100 € üstü iki dilimi çok az kayıtlı, "Corporate | 100+" olarak birleşir
     Ham adr kullanılır: fiyat mevsim bilgisini de taşıdığı için otel/ay ortalamasına
     göre göreli fiyattan daha güçlü çıktı.
     Sınırlar sabit olduğu için veriden öğrenilmez, train/test sızıntısı olmaz.
@@ -99,5 +124,5 @@ def add_kanal_fiyat(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
     kanal = df["distribution_channel"].replace(KANAL_BIRLESTIR)
     fiyat = pd.cut(df["adr"], FIYAT_SINIRLAR, labels=FIYAT_ETIKETLER)
-    df["kanal_fiyat"] = kanal + " | " + fiyat.astype(str)
+    df["kanal_fiyat"] = (kanal + " | " + fiyat.astype(str)).replace(KANAL_FIYAT_BIRLESTIR)
     return df
