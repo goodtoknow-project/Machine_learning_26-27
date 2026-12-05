@@ -68,19 +68,30 @@ def add_segment_lead(df: pd.DataFrame) -> pd.DataFrame:
 GECE_SINIRLAR = [-1, 0, 1, 3, 7, float("inf")]
 GECE_ETIKETLER = ["0", "1", "2-3", "4-7", "8+"]
 
+# Gündüz kullanımı (0 gece) her segmentte az kayıtlı ve aynı davranıyor (iptal %1–6),
+# bu yüzden beş dilim segmentten bağımsız tek dilimde birleşiyor
+SEGMENT_GECE_BIRLESTIR = {
+    "Corporate | 0": "Gündüz | 0",
+    "Direct | 0": "Gündüz | 0",
+    "Groups | 0": "Gündüz | 0",
+    "Offline TA/TO | 0": "Gündüz | 0",
+    "Online TA | 0": "Gündüz | 0",
+}
+
 def add_segment_gece(df: pd.DataFrame) -> pd.DataFrame:
     """
     Pazar segmenti ile toplam kalış süresini birleştirir.
     Örnek değer: "Groups | 1"
     - Segment birleştirmesi add_segment_lead ile aynı (SEGMENT_BIRLESTIR)
     - toplam_gece sabit aralıklara bölünür (0 / 1 / 2-3 / 4-7 / 8+ gece)
+    - 0 gecelik (gündüz kullanımı) dilimler segmentten bağımsız "Gündüz | 0" olarak birleşir
     toplam_gece sütunu yoksa add_toplam_gece ile önce oluşturulmalıdır.
     Orijinal veri setini değiştirmez.
     """
     df = df.copy()
     segment = df["market_segment"].replace(SEGMENT_BIRLESTIR)
     gece = pd.cut(df["toplam_gece"], GECE_SINIRLAR, labels=GECE_ETIKETLER)
-    df["segment_gece"] = segment + " | " + gece.astype(str)
+    df["segment_gece"] = (segment + " | " + gece.astype(str)).replace(SEGMENT_GECE_BIRLESTIR)
     return df
 
 
