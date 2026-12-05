@@ -9,6 +9,8 @@ from sklearn.model_selection import train_test_split
 
 from src.data import TARGET
 
+from src.preprocessing.pipeline import MODEL_DISI, YENI_OZELLIKLER
+
 RANDOM_STATE = 42
 
 
@@ -19,3 +21,15 @@ def bol(df, random_state=RANDOM_STATE):
     dogrulama, test = train_test_split(
         kalan, test_size=0.50, stratify=kalan[TARGET], random_state=random_state)
     return egitim, dogrulama, test
+
+def gruplamasiz(egitim):
+    """Her satırı grup_buyuklugu kadar tekrarlar: kopyaların hepsi eğitimde kalır.
+    Yalnızca eğitim setine uygulanır (temizlik sürümü)."""
+    return egitim.loc[egitim.index.repeat(egitim["grup_buyuklugu"])]
+
+def X_y(parca, ozellikler=True):
+    """Modele girecek sütunları (X) ve hedefi (y) ayırır.
+    ozellikler=False ise yeni özellik sütunları da atılır.
+    arrival_date_year yalnızca yil=True ile geldiği için errors="ignore"."""
+    at = [TARGET, *MODEL_DISI] + ([] if ozellikler else YENI_OZELLIKLER)
+    return parca.drop(columns=at, errors="ignore"), parca[TARGET]
