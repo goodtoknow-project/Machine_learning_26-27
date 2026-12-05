@@ -24,6 +24,8 @@ from src.preprocessing.features import (
 )
 
 # Yeni özellik sütunları (ozellikler=False ile çıkarılanlar)
+# adr_oran build_dataset() içinde üretilmez: bölmeden sonra yalnızca eğitimden öğrenilir
+# (features.adr_ortalamalarini_ogren / add_adr_oran). Özelliksiz sürümde X_y() onu da atsın diye listede.
 YENI_OZELLIKLER = [
     "tatil_konaklama",
     "toplam_gece",
@@ -32,6 +34,7 @@ YENI_OZELLIKLER = [
     "segment_lead",
     "segment_gece",
     "kanal_fiyat",
+    "adr_oran",
 ]
 
 # Veride bulunan ama modele girdi olarak VERİLMEMESİ gereken sütunlar
@@ -86,6 +89,6 @@ def build_dataset(grupla: bool = True, ozellikler: bool = True, yil: bool = Fals
     df = add_kanal_fiyat(df)
 
     if not ozellikler:
-        df = df.drop(columns=YENI_OZELLIKLER)
+        df = df.drop(columns=YENI_OZELLIKLER, errors="ignore")   # adr_oran burada henüz yok
 
     return df.reset_index(drop=True)

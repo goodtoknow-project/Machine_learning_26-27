@@ -179,3 +179,40 @@ def add_tatil_konaklama(df: pd.DataFrame) -> pd.DataFrame:
     ilk_tatil = tatiller[sira.clip(max=len(tatiller) - 1)]
     df["tatil_konaklama"] = ((sira < len(tatiller)) & (ilk_tatil <= ayrilis)).astype(int)
     return df
+
+# adr_oran: fiyatın, aynı otel tipi ve aynı aydaki ortalama fiyata oranı.
+# Ortalama veriden öğrenildiği için build_dataset()'e girmez; bölmeden SONRA,
+# yalnızca eğitim setinden öğrenilip üç parçaya aynen uygulanır.
+ADR_ORAN_GRUPLARI = ["hotel", "arrival_date_month"]
+
+
+def adr_ortalamalarini_ogren(egitim: pd.DataFrame) -> dict:
+    """
+    Eğitim setinden otel tipi + ay başına ortalama adr'yi öğrenir.
+    Ortalama rezervasyon başına hesaplanır: grup_buyuklugu varsa ağırlık olarak kullanılır
+    (F1'in rezervasyon başına ölçülmesiyle tutarlı).
+    YALNIZCA eğitim setiyle çağrılmalıdır; doğrulama/test bilgisi ortalamaya karışmamalı.
+    Döndürdüğü sözlük add_adr_oran'a verilir.
+    """
+    agirlik = egitim["grup_buyuklugu"] if "grup_buyuklugu" in egitim.columns else pd.Series(1, index=egitim.index)
+    toplam = (egitim["adr"] * agirlik).groupby([egitim[c] for c in ADR_ORAN_GRUPLARI]).sum()
+    adet = agirlik.groupby([egitim[c] for c in ADR_ORAN_GRUPLARI]).sum()
+    return {
+        "grup_ortalamasi": toplam / adet,
+        "genel_ortalama": (egitim["adr"] * agirlik).sum() / agirlik.sum(),   # eğitimde olmayan grup için yedek
+    }
+
+
+def add_adr_oran(df: pd.DataFrame, ortalamalar: dict) -> pd.DataFrame:
+    """
+    adr_oran = adr / (aynı otel tipi ve aydaki eğitim ortalaması) ekler.
+    1'den büyükse rezervasyon o dönem için pahalı, küçükse ucuz.
+    ortalamalar: adr_ortalamalarini_ogren(egitim) çıktısı. Eğitim, doğrulama ve test için AYNI sözlük kullanılır.
+    Orijinal veri setini değiştirmez.
+    """
+    df = df.copy()
+    anahtar = pd.MultiIndex.from_frame(df[ADR_ORAN_GRUPLARI])
+    ortalama = ortalamalar["grup_ortalamasi"].reindex(anahtar).to_numpy()
+    ortalama = pd.Series(ortalama, index=df.index).fillna(ortalamalar["genel_ortalama"])
+    df["adr_oran"] = df["adr"] / ortalama
+    return df
