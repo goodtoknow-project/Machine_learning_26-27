@@ -38,10 +38,12 @@ YENI_OZELLIKLER = [
 # grup_buyuklugu: satırın kaç aynı rezervasyonu temsil ettiği. Rezervasyon anında
 # bilinmez ve büyük gruplar topluca iptal edildiği için iptali ele verebilir.
 # İstenirse örnek ağırlığı (sample_weight) olarak kullanılabilir.
-MODEL_DISI = ["grup_buyuklugu"]
+# arrival_date_year: yalnızca yil=True ile gelir, zaman bölmesi içindir. Sızıntı değil ama
+# gelecek yıllara genellenmediği için modele verilmez (bkz. 03, test 2.8).
+MODEL_DISI = ["grup_buyuklugu", "arrival_date_year"]
 
 
-def build_dataset(grupla: bool = True, ozellikler: bool = True) -> pd.DataFrame:
+def build_dataset(grupla: bool = True, ozellikler: bool = True, yil: bool = False) -> pd.DataFrame:
     """
     Ham veriden modele hazır, bölünmemiş temiz veri setini üretir.
 
@@ -58,16 +60,21 @@ def build_dataset(grupla: bool = True, ozellikler: bool = True) -> pd.DataFrame:
     - grupla: False ise tekrarlı satırlar olduğu gibi kalır (grup_buyuklugu sütunu olmaz).
     - ozellikler: False ise yeni özellik sütunları çıkarılır (özellikli / özelliksiz F1 karşılaştırması için).
       Satırlar iki durumda da aynıdır, yalnızca sütunlar değişir.
+    - yil: True ise arrival_date_year sütunu da döner (zaman bölmesi deneyi için: 2015-16 eğitim, 2017 test).
+      Yıl gruplamayı değiştirmez (farklı yılları birleştiren grup yok), satırlar yil=False ile aynıdır.
 
     Notlar
-    - MODEL_DISI listesindeki sütunlar (grup_buyuklugu) modele girdi olarak verilmemelidir.
+    - MODEL_DISI listesindeki sütunlar (grup_buyuklugu, arrival_date_year) modele girdi olarak verilmemelidir.
     - adr_oran gibi veriden öğrenen özellikler burada yoktur; bölmeden sonra yalnızca train'den hesaplanmalıdır.
     """
     df = load_raw()
     df = clean_invalid_records(df)
     df = add_tatil_konaklama(df)
+    yil_sutunu = df["arrival_date_year"]   # sızıntı adımında silinmeden önce saklanır
     df = drop_leakage_columns(df)
     df = handle_missing(df)
+    if yil:
+        df["arrival_date_year"] = yil_sutunu.loc[df.index]
     if grupla:
         df = group_duplicates(df)
 
