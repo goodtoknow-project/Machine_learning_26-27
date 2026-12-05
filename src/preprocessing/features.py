@@ -126,3 +126,50 @@ def add_kanal_fiyat(df: pd.DataFrame) -> pd.DataFrame:
     fiyat = pd.cut(df["adr"], FIYAT_SINIRLAR, labels=FIYAT_ETIKETLER)
     df["kanal_fiyat"] = (kanal + " | " + fiyat.astype(str)).replace(KANAL_FIYAT_BIRLESTIR)
     return df
+
+# Portekiz ulusal resmi tatilleri (iki otel de Portekiz'de: Resort Algarve'de, City Lizbon'da)
+# Paskalya'ya bağlı tatiller: Kutsal Cuma (Paskalya - 2 gün), Paskalya, Corpus Christi (Paskalya + 60 gün)
+# 2013-2015 arasında kaldırılan 4 tatil (Corpus Christi, 5 Ekim, 1 Kasım, 1 Aralık) 2016'da geri geldi
+PASKALYA = {2015: "2015-04-05", 2016: "2016-03-27", 2017: "2017-04-16"}
+HER_YIL_TATIL = ["01-01", "04-25", "05-01", "06-10", "08-15", "12-08", "12-25"]
+GERI_GELEN_TATIL = ["10-05", "11-01", "12-01"]   # + Corpus Christi, 2016'dan itibaren
+
+
+def portekiz_tatilleri() -> pd.DatetimeIndex:
+    """2015-2017 Portekiz ulusal resmi tatillerini sıralı tarih listesi olarak döndürür."""
+    gunler = []
+    for yil, paskalya in PASKALYA.items():
+        paskalya = pd.Timestamp(paskalya)
+        gunler += [pd.Timestamp(f"{yil}-{g}") for g in HER_YIL_TATIL]
+        gunler += [paskalya - pd.Timedelta(days=2), paskalya]
+        if yil >= 2016:
+            gunler += [pd.Timestamp(f"{yil}-{g}") for g in GERI_GELEN_TATIL]
+            gunler.append(paskalya + pd.Timedelta(days=60))
+    return pd.DatetimeIndex(sorted(gunler))
+
+
+def add_tatil_konaklama(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Konaklama süresi bir Portekiz ulusal tatiline denk geliyorsa 1, gelmiyorsa 0.
+    - Konaklama: geliş gününden ayrılış gününe kadar (ayrılış günü dahil; tatil günü dönüşü de tatil
+      rezervasyonu gibi davranıyor). 0 gecelik gündüz kullanımında yalnızca geliş günü.
+    - arrival_date_year kullandığı için drop_leakage_columns'tan ÖNCE çağrılmalıdır;
+      model yılı görmez, yalnızca 0/1 bilgisini görür.
+    Tatil listesi sabit olduğu için veriden öğrenilmez, train/test sızıntısı olmaz.
+    Orijinal veri setini değiştirmez.
+    """
+    df = df.copy()
+    gelis = pd.to_datetime(
+        df["arrival_date_year"].astype(str) + "-" + df["arrival_date_month"] + "-"
+        + df["arrival_date_day_of_month"].astype(str),
+        format="%Y-%B-%d",
+    )
+    gece = df["stays_in_weekend_nights"] + df["stays_in_week_nights"]
+    ayrilis = gelis + pd.to_timedelta(gece, unit="D")
+
+    tatiller = portekiz_tatilleri()
+    # Gelişten sonraki (ya da gelişe eşit) ilk tatil, ayrılış gününe kadar (dahil) düşüyorsa konaklama tatile denk geliyor
+    sira = tatiller.searchsorted(gelis)
+    ilk_tatil = tatiller[sira.clip(max=len(tatiller) - 1)]
+    df["tatil_konaklama"] = ((sira < len(tatiller)) & (ilk_tatil <= ayrilis)).astype(int)
+    return df
