@@ -128,27 +128,43 @@ def add_kanal_fiyat(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 # Portekiz ulusal resmi tatilleri (iki otel de Portekiz'de: Resort Algarve'de, City Lizbon'da)
+# Her yıl için hesaplanır, böylece arayüze girilen yeni tarihli rezervasyonlarda da doğru çalışır.
 # Paskalya'ya bağlı tatiller: Kutsal Cuma (Paskalya - 2 gün), Paskalya, Corpus Christi (Paskalya + 60 gün)
 # 2013-2015 arasında kaldırılan 4 tatil (Corpus Christi, 5 Ekim, 1 Kasım, 1 Aralık) 2016'da geri geldi
-PASKALYA = {2015: "2015-04-05", 2016: "2016-03-27", 2017: "2017-04-16"}
 HER_YIL_TATIL = ["01-01", "04-25", "05-01", "06-10", "08-15", "12-08", "12-25"]
-GERI_GELEN_TATIL = ["10-05", "11-01", "12-01"]   # + Corpus Christi, 2016'dan itibaren
+KALDIRILAN_TATIL = ["10-05", "11-01", "12-01"]   # + Corpus Christi; 2013-2015'te tatil değil
+KALDIRILAN_YILLAR = range(2013, 2016)
 AY_NUMARASI = {
     "January": 1, "February": 2, "March": 3, "April": 4, "May": 5, "June": 6,
     "July": 7, "August": 8, "September": 9, "October": 10, "November": 11, "December": 12,
 }
 
 
-def portekiz_tatilleri() -> pd.DatetimeIndex:
-    """2015-2017 Portekiz ulusal resmi tatillerini sıralı tarih listesi olarak döndürür."""
+def paskalya(yil: int) -> pd.Timestamp:
+    """Paskalya Pazarı tarihi (Gregoryen takvim, Meeus/Jones/Butcher yöntemi)."""
+    a = yil % 19
+    b, c = divmod(yil, 100)
+    d, e = divmod(b, 4)
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = divmod(c, 4)
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    ay, gun = divmod(h + l - 7 * m + 114, 31)
+    return pd.Timestamp(year=yil, month=ay, day=gun + 1)
+
+
+def portekiz_tatilleri(yillar=range(2015, 2018)) -> pd.DatetimeIndex:
+    """Verilen yıllar için Portekiz ulusal resmi tatillerini sıralı tarih listesi olarak döndürür."""
     gunler = []
-    for yil, paskalya in PASKALYA.items():
-        paskalya = pd.Timestamp(paskalya)
+    for yil in yillar:
+        p = paskalya(yil)
         gunler += [pd.Timestamp(f"{yil}-{g}") for g in HER_YIL_TATIL]
-        gunler += [paskalya - pd.Timedelta(days=2), paskalya]
-        if yil >= 2016:
-            gunler += [pd.Timestamp(f"{yil}-{g}") for g in GERI_GELEN_TATIL]
-            gunler.append(paskalya + pd.Timedelta(days=60))
+        gunler += [p - pd.Timedelta(days=2), p]
+        if yil not in KALDIRILAN_YILLAR:
+            gunler += [pd.Timestamp(f"{yil}-{g}") for g in KALDIRILAN_TATIL]
+            gunler.append(p + pd.Timedelta(days=60))
     return pd.DatetimeIndex(sorted(gunler))
 
 
@@ -159,7 +175,8 @@ def add_tatil_konaklama(df: pd.DataFrame) -> pd.DataFrame:
       rezervasyonu gibi davranıyor). 0 gecelik gündüz kullanımında yalnızca geliş günü.
     - arrival_date_year kullandığı için drop_leakage_columns'tan ÖNCE çağrılmalıdır;
       model yılı görmez, yalnızca 0/1 bilgisini görür.
-    Tatil listesi sabit olduğu için veriden öğrenilmez, train/test sızıntısı olmaz.
+    Tatiller her yıl için kuralla hesaplanır (veriden öğrenilmez), train/test sızıntısı olmaz;
+    yeni tarihli rezervasyonlarda da çalışır.
     Orijinal veri setini değiştirmez.
     """
     df = df.copy()
@@ -173,7 +190,9 @@ def add_tatil_konaklama(df: pd.DataFrame) -> pd.DataFrame:
     gece = df["stays_in_weekend_nights"] + df["stays_in_week_nights"]
     ayrilis = gelis + pd.to_timedelta(gece, unit="D")
 
-    tatiller = portekiz_tatilleri()
+    # Verideki her yılın tatilleri (+1 yıl: yılbaşına taşan konaklamalar 1 Ocak'ı yakalasın)
+    yillar = range(int(gelis.dt.year.min()), int(ayrilis.dt.year.max()) + 2)
+    tatiller = portekiz_tatilleri(yillar)
     # Gelişten sonraki (ya da gelişe eşit) ilk tatil, ayrılış gününe kadar (dahil) düşüyorsa konaklama tatile denk geliyor
     sira = tatiller.searchsorted(gelis)
     ilk_tatil = tatiller[sira.clip(max=len(tatiller) - 1)]
