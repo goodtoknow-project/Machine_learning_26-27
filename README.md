@@ -11,9 +11,10 @@ Model yalnızca rezervasyon yapıldığı anda bilinen bilgileri kullanır. Bunl
 
 - Rezervasyonun gelişten kaç gün önce yapıldığı (`lead_time`)
 - Depozito türü
-- Misafirin geçmiş iptalleri
-- Rezervasyon kanalı
-- Fiyat ve özel istek sayısı
+- Rezervasyon kanalı ve müşteri segmenti (acente, grup, şirket, doğrudan)
+- Gecelik fiyat, konaklama süresi ve misafir sayısı
+- Misafirin otelde daha önce kalıp kalmadığı
+- Konaklamanın Portekiz resmi tatiline denk gelip gelmediği
 
 ## Otel Bu Tahminle Ne Yapar?
 
