@@ -14,6 +14,8 @@ LEAKAGE_DROP_COLS = [
     # Rezervasyon anında güvenilir değil (ekip kararı)
     "country",                      # 2.4
     "total_of_special_requests",    # 2.5
+    # Rezervasyondan sonra güncellenmiş (grup iptalleri önceki iptal sayılmış)
+    "previous_cancellations",       # 2.10
     # Sızıntı değil, gelecek yıllara genellenmiyor
     "arrival_date_year",            # 2.8
 ]
