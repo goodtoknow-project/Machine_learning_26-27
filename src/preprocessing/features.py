@@ -41,19 +41,26 @@ SEGMENT_BIRLESTIR = {
 LEAD_SINIRLAR = [-1, 7, 30, 90, 180, float("inf")]
 LEAD_ETIKETLER = ["0-7", "8-30", "31-90", "91-180", "180+"]
 
+# Gruplanmış veride 100 satırın altında kalan dilimler komşusuyla birleşiyor
+SEGMENT_LEAD_BIRLESTIR = {
+    "Corporate | 91-180": "Corporate | 91+",   # 58 satır
+    "Corporate | 180+": "Corporate | 91+",     # 33 satır
+}
+
 def add_segment_lead(df: pd.DataFrame) -> pd.DataFrame:
     """
     Pazar segmenti ile rezervasyonun ne kadar önce yapıldığını birleştirir.
     Örnek değer: "Online TA | 31-90"
     - Aviation -> Corporate, Complementary -> Direct (az kayıtlı segmentler)
     - lead_time sabit aralıklara bölünür (0-7 / 8-30 / 31-90 / 91-180 / 180+ gün)
+    - Corporate'in 91 gün üstü iki dilimi çok az kayıtlı, "Corporate | 91+" olarak birleşir
     Sınırlar sabit olduğu için veriden öğrenilmez, train/test sızıntısı olmaz.
     Orijinal veri setini değiştirmez.
     """
     df = df.copy()
     segment = df["market_segment"].replace(SEGMENT_BIRLESTIR)
     lead = pd.cut(df["lead_time"], LEAD_SINIRLAR, labels=LEAD_ETIKETLER)
-    df["segment_lead"] = segment + " | " + lead.astype(str)
+    df["segment_lead"] = (segment + " | " + lead.astype(str)).replace(SEGMENT_LEAD_BIRLESTIR)
     return df
 
 
