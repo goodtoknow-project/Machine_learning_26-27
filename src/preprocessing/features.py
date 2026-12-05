@@ -103,12 +103,19 @@ KANAL_BIRLESTIR = {"GDS": "TA/TO"}
 FIYAT_SINIRLAR = [-1, 50, 100, 150, float("inf")]
 FIYAT_ETIKETLER = ["0-50", "50-100", "100-150", "150+"]
 
+# Gruplanmış veride 100 satırın altında kalan dilim komşusuyla birleşiyor
+KANAL_FIYAT_BIRLESTIR = {
+    "Corporate | 100-150": "Corporate | 100+",   # 557 satır
+    "Corporate | 150+": "Corporate | 100+",      # 80 satır
+}
+
 def add_kanal_fiyat(df: pd.DataFrame) -> pd.DataFrame:
     """
     Rezervasyon kanalı ile gecelik fiyatı birleştirir.
     Örnek değer: "TA/TO | 100-150"
     - GDS -> TA/TO (az kayıtlı kanal)
     - adr sabit aralıklara bölünür (0-50 / 50-100 / 100-150 / 150+ €)
+    - Corporate kanalının 100 € üstü iki dilimi çok az kayıtlı, "Corporate | 100+" olarak birleşir
     Ham adr kullanılır: fiyat mevsim bilgisini de taşıdığı için otel/ay ortalamasına
     göre göreli fiyattan daha güçlü çıktı.
     Sınırlar sabit olduğu için veriden öğrenilmez, train/test sızıntısı olmaz.
@@ -117,5 +124,5 @@ def add_kanal_fiyat(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
     kanal = df["distribution_channel"].replace(KANAL_BIRLESTIR)
     fiyat = pd.cut(df["adr"], FIYAT_SINIRLAR, labels=FIYAT_ETIKETLER)
-    df["kanal_fiyat"] = kanal + " | " + fiyat.astype(str)
+    df["kanal_fiyat"] = (kanal + " | " + fiyat.astype(str)).replace(KANAL_FIYAT_BIRLESTIR)
     return df
