@@ -12,7 +12,10 @@ from src.data import load_raw
 from src.preprocessing.data_quality import clean_invalid_records
 from src.preprocessing.leakage import drop_leakage_columns
 from src.preprocessing.missing import handle_missing
-from src.preprocessing.group_features import group_duplicates
+from src.preprocessing.group_features import (
+    group_duplicates,
+    add_has_company
+)
 from src.preprocessing.features import (
     add_tatil_konaklama,
     add_toplam_gece,
@@ -35,6 +38,7 @@ YENI_OZELLIKLER = [
     "segment_gece",
     "kanal_fiyat",
     "adr_oran",
+    "has_company",
 ]
 
 # Veride bulunan ama modele girdi olarak VERİLMEMESİ gereken sütunlar
@@ -75,6 +79,7 @@ def build_dataset(grupla: bool = True, ozellikler: bool = True, yil: bool = Fals
     df = add_tatil_konaklama(df)
     yil_sutunu = df["arrival_date_year"]   # sızıntı adımında silinmeden önce saklanır
     df = drop_leakage_columns(df)
+    df = add_has_company(df)
     df = handle_missing(df)
     if yil:
         df["arrival_date_year"] = yil_sutunu.loc[df.index]
