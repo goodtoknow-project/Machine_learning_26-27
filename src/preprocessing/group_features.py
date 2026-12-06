@@ -3,8 +3,10 @@ import pandas as pd
 
 def group_duplicates(df: pd.DataFrame) -> pd.DataFrame:
     """
-    Aynı özelliklere ve hedef değerine sahip kayıtları tek satırda birleştirir.
-    Her satırın temsil ettiği rezervasyon sayısını grup_buyuklugu sütununda saklar.
+    Aynı özelliklere ve hedef değerine sahip kayıtları
+    tek satırda birleştirir.
+    Her satırın temsil ettiği rezervasyon sayısını
+    grup_buyuklugu sütununda saklar.
     """
 
     df = df.copy()
@@ -16,3 +18,16 @@ def group_duplicates(df: pd.DataFrame) -> pd.DataFrame:
     )
 
     return grouped_df
+
+
+def add_has_company(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Şirket bilgisinin varlığını gösteren
+    has_company bayrak sütununu oluşturur.
+    """
+
+    df = df.copy()
+
+    df["has_company"] = df["company"].notna().astype(int)
+
+    return df
