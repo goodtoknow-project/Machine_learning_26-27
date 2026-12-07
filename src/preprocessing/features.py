@@ -199,6 +199,26 @@ def add_tatil_konaklama(df: pd.DataFrame) -> pd.DataFrame:
     df["tatil_konaklama"] = ((sira < len(tatiller)) & (ilk_tatil <= ayrilis)).astype(int)
     return df
 
+
+def add_hafta_sonu_gelis(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Geliş günü cuma ya da cumartesi ise 1, değilse 0 (hafta sonu kaçamağı).
+    - Cuma ve cumartesi gelişlerinin iptal oranı diğer günlerden yüksek, pazar ise
+      hafta içi gibi davranıyor (bkz. 05, hafta_sonu_gelis bölümü).
+    - arrival_date_year kullandığı için drop_leakage_columns'tan ÖNCE çağrılmalıdır;
+      model yılı görmez, yalnızca 0/1 bilgisini görür.
+    Kuralla hesaplanır (veriden öğrenilmez), train/test sızıntısı olmaz.
+    Orijinal veri setini değiştirmez.
+    """
+    df = df.copy()
+    gelis = pd.to_datetime(pd.DataFrame({
+        "year": df["arrival_date_year"],
+        "month": df["arrival_date_month"].map(AY_NUMARASI),
+        "day": df["arrival_date_day_of_month"],
+    }))
+    df["hafta_sonu_gelis"] = gelis.dt.day_of_week.isin([4, 5]).astype(int)   # 4 = Cuma, 5 = Cumartesi
+    return df
+
 # adr_oran: fiyatın, aynı otel tipi ve aynı aydaki ortalama fiyata oranı.
 # Ortalama veriden öğrenildiği için build_dataset()'e girmez; bölmeden SONRA,
 # yalnızca eğitim setinden öğrenilip üç parçaya aynen uygulanır.
