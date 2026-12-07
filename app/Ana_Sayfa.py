@@ -31,6 +31,8 @@ st.subheader("Ne yapabilirsiniz?")
 st.markdown(
     "- **Tek Rezervasyon:** Bir rezervasyonun bilgilerini girin, iptal riskini ve "
     "nedenlerini görün.\n"
+    "- **Analiz:** Geçmiş rezervasyonlarda iptallerin hangi aylarda, ne kadar önceden "
+    "yapılan rezervasyonlarda, hangi depozito türünde ve hangi kaynakta yoğunlaştığını görün.\n"
     "- **Toplu Liste** *(yakında)*: Rezervasyon listesini yükleyin, riskliden aza sıralı "
     "listeyi indirin.\n"
     "- **Gece Planı** *(yakında)*: Bir gece için beklenen iptal sayısını görün."
