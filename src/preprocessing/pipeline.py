@@ -51,6 +51,11 @@ YENI_OZELLIKLER = [
 # gelecek yıllara genellenmediği için modele verilmez (bkz. 03, test 2.8).
 MODEL_DISI = ["grup_buyuklugu", "arrival_date_year"]
 
+# Özellik seçiminde elenen sütunlar (bkz. 12_ozellik_secimi): veride kalıyor, modele girdi olarak verilmiyor.
+# toplam_gece ve toplam_misafir mevcut sütunları tekrar ediyor (stays_in_week_nights 0,90, adults 0,84),
+# adr_kisi_basi hiçbir modelde katkı vermedi. toplam_gece, segment_gece hesabında kullanılmaya devam ediyor.
+SECILMEYEN_OZELLIKLER = ["toplam_gece", "toplam_misafir", "adr_kisi_basi"]
+
 
 def build_dataset(grupla: bool = True, ozellikler: bool = True, yil: bool = False) -> pd.DataFrame:
     """
@@ -75,6 +80,7 @@ def build_dataset(grupla: bool = True, ozellikler: bool = True, yil: bool = Fals
 
     Notlar
     - MODEL_DISI listesindeki sütunlar (grup_buyuklugu, arrival_date_year) modele girdi olarak verilmemelidir.
+    - SECILMEYEN_OZELLIKLER (toplam_gece, toplam_misafir, adr_kisi_basi) veride kalır ama X_y() onları modele vermez (bkz. 12).
     - adr_oran gibi veriden öğrenen özellikler burada yoktur; bölmeden sonra yalnızca train'den hesaplanmalıdır.
     """
     df = load_raw()

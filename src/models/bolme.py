@@ -9,7 +9,7 @@ from sklearn.model_selection import train_test_split
 
 from src.data import TARGET
 
-from src.preprocessing.pipeline import MODEL_DISI, YENI_OZELLIKLER
+from src.preprocessing.pipeline import MODEL_DISI, SECILMEYEN_OZELLIKLER, YENI_OZELLIKLER
 
 RANDOM_STATE = 42
 
@@ -27,9 +27,12 @@ def gruplamasiz(egitim):
     Yalnızca eğitim setine uygulanır (temizlik sürümü)."""
     return egitim.loc[egitim.index.repeat(egitim["grup_buyuklugu"])]
 
-def X_y(parca, ozellikler=True):
+def X_y(parca, ozellikler=True, secim=True):
     """Modele girecek sütunları (X) ve hedefi (y) ayırır.
     ozellikler=False ise yeni özellik sütunları da atılır.
+    secim=True ise özellik seçiminde elenen sütunlar (SECILMEYEN_OZELLIKLER, bkz. 12) da atılır.
+    secim=False yalnızca 12'deki "tüm özellikler" karşılaştırması içindir.
     arrival_date_year yalnızca yil=True ile geldiği için errors="ignore"."""
-    at = [TARGET, *MODEL_DISI] + ([] if ozellikler else YENI_OZELLIKLER)
+    at = [TARGET, *MODEL_DISI] + ([] if ozellikler else YENI_OZELLIKLER) + (SECILMEYEN_OZELLIKLER if secim else [])
+    at = list(dict.fromkeys(at))   # aynı sütun iki listede de olabilir
     return parca.drop(columns=at, errors="ignore"), parca[TARGET]
