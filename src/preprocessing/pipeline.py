@@ -18,6 +18,7 @@ from src.preprocessing.group_features import (
 )
 from src.preprocessing.features import (
     add_tatil_konaklama,
+    add_hafta_sonu_gelis,
     add_toplam_gece,
     add_toplam_misafir,
     add_adr_kisi_basi,
@@ -31,6 +32,7 @@ from src.preprocessing.features import (
 # (features.adr_ortalamalarini_ogren / add_adr_oran). Özelliksiz sürümde X_y() onu da atsın diye listede.
 YENI_OZELLIKLER = [
     "tatil_konaklama",
+    "hafta_sonu_gelis",
     "toplam_gece",
     "toplam_misafir",
     "adr_kisi_basi",
@@ -57,7 +59,8 @@ def build_dataset(grupla: bool = True, ozellikler: bool = True, yil: bool = Fals
     Adımlar (sıra önemli):
     1. load_raw                 – ham veri
     2. clean_invalid_records    – hatalı kayıtlar
-    3. add_tatil_konaklama      – arrival_date_year'a ihtiyaç duyduğu için sızıntı adımından ÖNCE
+    3. add_tatil_konaklama,
+       add_hafta_sonu_gelis     – arrival_date_year'a ihtiyaç duydukları için sızıntı adımından ÖNCE
     4. drop_leakage_columns     – sızıntılı sütunlar (yıl dahil) çıkarılır
     5. handle_missing           – eksik değerler, has_agent, company silinir
     6. group_duplicates         – tekrarlı satırlar tek satıra iner, grup_buyuklugu eklenir (grupla=True ise)
@@ -77,6 +80,7 @@ def build_dataset(grupla: bool = True, ozellikler: bool = True, yil: bool = Fals
     df = load_raw()
     df = clean_invalid_records(df)
     df = add_tatil_konaklama(df)
+    df = add_hafta_sonu_gelis(df)
     yil_sutunu = df["arrival_date_year"]   # sızıntı adımında silinmeden önce saklanır
     df = drop_leakage_columns(df)
     df = add_has_company(df)
