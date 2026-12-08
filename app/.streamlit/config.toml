@@ -1,0 +1,24 @@
+# Arayüz teması. Streamlit bu dosyayı, çalıştırılan sayfanın (app/Ana_Sayfa.py)
+# klasöründen okur; proje kökündeki ayarları etkilemez.
+#
+# Renkler Portekiz azulejo çinisinden: kireç beyazı zemin, kobalt vurgu, mürekkep metin.
+# Yazı tipi Google Fonts'tan gelir; internet yoksa sistemin sans-serif yazı tipi kullanılır.
+
+[theme]
+base = "light"
+primaryColor = "#1E3A8A"
+backgroundColor = "#F4F6F8"
+secondaryBackgroundColor = "#E7ECF2"
+textColor = "#1A2230"
+borderColor = "#D6DCE4"
+linkColor = "#1E3A8A"
+blueColor = "#1E3A8A"
+font = "'Atkinson Hyperlegible Next':https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&display=swap, sans-serif"
+# Başlık ölçeği: 2,5 / 2 / 1,375 / 1,125 rem (h1–h4); h4 sonuç sütunundaki ara başlıklar için.
+headingFontSizes = ["2.5rem", "2rem", "1.375rem", "1.125rem"]
+headingFontWeights = [700, 600, 600, 600, 600, 600]
+baseRadius = "small"
+chartCategoricalColors = ["#1E3A8A", "#7A8699", "#5B7FC7", "#B9C7E3"]
+
+[theme.sidebar]
+backgroundColor = "#E7ECF2"
