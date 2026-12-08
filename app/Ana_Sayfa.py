@@ -12,38 +12,49 @@ import streamlit as st
 
 import ortak
 
-st.set_page_config(page_title="Good to Know", page_icon="🏨", layout="centered")
+ortak.sayfa_ayari()
 
 ortak.otel_ayari()
 paket = ortak.model_getir()
 if paket is not None:
     ortak.gecici_model_notu(paket)
 
-st.title("🏨 Good to Know")
-st.markdown("##### Rezervasyon iptal riski")
-st.write(
-    "Bu uygulama, bir rezervasyonun iptal edilme riskini **rezervasyon anında bilinen "
-    "bilgilerle** tahmin eder. Riskli rezervasyonları önceden görüp misafirden teyit "
-    "almanıza, depozito istemenize ya da doluluk planını buna göre yapmanıza yardımcı olur."
-)
+st.title(ortak.UYGULAMA_ADI)
 
-st.subheader("Ne yapabilirsiniz?")
-st.markdown(
-    "- **Tek Rezervasyon:** Bir rezervasyonun bilgilerini girin, iptal riskini ve "
-    "nedenlerini görün.\n"
-    "- **Analiz:** Geçmiş rezervasyonlarda iptallerin hangi aylarda, ne kadar önceden "
-    "yapılan rezervasyonlarda, hangi depozito türünde ve hangi kaynakta yoğunlaştığını görün.\n"
-    "- **Toplu Liste** *(yakında)*: Rezervasyon listesini yükleyin, riskliden aza sıralı "
-    "listeyi indirin.\n"
-    "- **Gece Planı** *(yakında)*: Bir gece için beklenen iptal sayısını görün."
-)
+sol, sag = st.columns([3, 2], gap="large")
 
-st.subheader("Risk seviyeleri ne anlama geliyor?")
-st.markdown(
-    "| Seviye | Önerilen davranış |\n"
-    "|---|---|\n"
-    "| 🟢 **Düşük** | Ek işlem gerekmez; esnek iptal koşulları sunulabilir. |\n"
-    "| 🟡 **Orta** | Giriş tarihi yaklaşınca misafirden teyit alın. |\n"
-    "| 🔴 **Yüksek** | Misafiri arayıp teyit alın ya da depozito isteyin. |"
-)
-st.caption("Sol menüden sayfa seçin. Otel türünüzü sol üstten bir kez ayarlamanız yeterli.")
+with sol:
+    st.write(
+        "Bir rezervasyonun iptal edilme olasılığını, rezervasyon anında bilinen bilgilerle "
+        "hesaplar. Riskli rezervasyonda misafirden teyit alabilir, depozito isteyebilir ya da "
+        "doluluk planını buna göre yapabilirsiniz."
+    )
+    st.page_link("pages/1_Tek_Rezervasyon.py", label="Tek Rezervasyon", icon=":material/person:")
+    st.caption("Bir rezervasyonun bilgilerini girin; iptal olasılığını ve onu neyin "
+               "etkilediğini görün.")
+    st.page_link("pages/2_Analiz.py", label="Analiz", icon=":material/bar_chart:")
+    st.caption("Geçmiş rezervasyonlarda iptallerin hangi aylarda, ne kadar önceden yapılan "
+               "rezervasyonlarda, hangi depozito türünde ve hangi kaynakta yoğunlaştığını görün.")
+    st.caption("Otel türünü sol menüden bir kez seçmeniz yeterli; bütün sayfalarda geçerli olur.")
+
+with sag:
+    st.subheader("Risk seviyeleri")
+    satirlar = "".join(
+        f"""<tr>
+  <td style="padding:.7rem .8rem .7rem 0;vertical-align:top;white-space:nowrap">
+    <span style="display:inline-block;width:.8rem;height:.8rem;margin-right:.5rem;
+                 vertical-align:-1px;background:{ortak.RISK_TONU[seviye]}"></span>{seviye}
+    <div style="margin-left:1.3rem;font-size:.85rem;color:{ortak.TAS_GRISI}">
+      {ortak.risk_aralik_metni(seviye)}</div></td>
+  <td style="padding:.7rem 0;vertical-align:top">{oneri}</td>
+</tr>"""
+        for seviye, oneri in ortak.RISK_ONERISI.items()
+    )
+    st.html(f"""
+<table style="border-collapse:collapse;width:100%;color:{ortak.MUREKKEP}">
+  <thead><tr style="text-align:left;font-size:.85rem;color:{ortak.TAS_GRISI}">
+    <th style="font-weight:400;padding-bottom:.3rem">Seviye</th>
+    <th style="font-weight:400;padding-bottom:.3rem">Ne yapmalı</th></tr></thead>
+  <tbody style="border-top:1px solid #D6DCE4">{satirlar}</tbody>
+</table>""")
+    st.caption("Sınırlar geçicidir; ekibin eşik ayarı adımında kesinleşecek.")

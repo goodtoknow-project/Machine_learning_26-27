@@ -15,7 +15,7 @@ import streamlit as st
 import ortak
 from alanlar import AYLAR_EN, DEPOZITO, OTEL
 
-st.set_page_config(page_title="Analiz · Good to Know", page_icon="🏨", layout="centered")
+ortak.sayfa_ayari("Analiz")
 
 otel = ortak.otel_ayari()
 
@@ -38,16 +38,8 @@ SEGMENT = {
 }
 
 AZ_KAYIT = 300          # bundan az rezervasyonu olan kategorinin oranı güvenilir sayılmaz
-# Tek seri (varsayılan mavi) ve ikincil metin rengi; karanlık temada kendi tonları
-RENKLER = {
-    "light": {"seri": "#257de0", "ikincil": "#666666"},
-    "dark": {"seri": "#338ced", "ikincil": "#9c9c9c"},
-}
-
-
-def tema_renkleri() -> dict:
-    tema = getattr(getattr(st.context, "theme", None), "type", None)
-    return RENKLER["dark" if tema == "dark" else "light"]
+# Tek seri kobalt, ortalama çizgisi taş grisi (tema: app/.streamlit/config.toml)
+RENK = {"seri": ortak.KOBALT, "ikincil": ortak.TAS_GRISI}
 
 
 @st.cache_data(show_spinner="Veri yükleniyor...")
@@ -87,14 +79,17 @@ def cubuk_grafik(t: pd.DataFrame, ortalama: float, yatay: bool, eksen_basligi: s
     kategori = alt.X if not yatay else alt.Y
     deger = alt.Y if not yatay else alt.X
     ust_sinir = min(max(t["oran"].max(), ortalama) * 1.1, 1.0)
-    renk = tema_renkleri()
+    renk = RENK
     eksen_orani = alt.Axis(title="İptal oranı", labelExpr="'%' + format(datum.value * 100, '.0f')",
                            grid=True, tickCount=5)
 
-    cubuklar = alt.Chart(t).mark_bar(color=renk["seri"], cornerRadiusEnd=4).encode(
+    cubuklar = alt.Chart(t).mark_bar(color=renk["seri"], cornerRadiusEnd=2).encode(
         kategori("kategori:N", sort=list(t["kategori"]), title=eksen_basligi,
                  scale=alt.Scale(paddingInner=0.3),
-                 axis=alt.Axis(labelLimit=260, labelAngle=0, grid=False)),
+                 axis=alt.Axis(labelLimit=260, labelAngle=0, grid=False, labelOverlap=False,
+                               # dikey grafikte çok kategori varsa (aylar) ilk üç harf: hepsi sığsın
+                               labelExpr="substring(datum.label, 0, 3)" if not yatay and len(t) > 6
+                               else "datum.label")),
         deger("oran:Q", axis=eksen_orani, scale=alt.Scale(domain=[0, ust_sinir])),
         tooltip=[alt.Tooltip("kategori:N", title=eksen_basligi),
                  alt.Tooltip("oran_metin:N", title="İptal oranı"),
@@ -113,12 +108,18 @@ def cubuk_grafik(t: pd.DataFrame, ortalama: float, yatay: bool, eksen_basligi: s
         cizgi = cizgi.encode(y="oran:Q")
         etiket = etiket.encode(y="oran:Q", x=alt.value(0))
 
-    yukseklik = 34 * len(t) + 40 if yatay else 300
+    yukseklik = 40 * len(t) + 60 if yatay else 300
     return (cubuklar + cizgi + etiket).properties(height=yukseklik).configure_view(stroke=None)
 
 
-def bolum(baslik: str, soru: str, t: pd.DataFrame, ortalama: float, yatay: bool,
+def bolum(kap, baslik: str, soru: str, t: pd.DataFrame, ortalama: float, yatay: bool,
           eksen_basligi: str, yorum: str) -> None:
+    with kap:
+        _bolum(baslik, soru, t, ortalama, yatay, eksen_basligi, yorum)
+
+
+def _bolum(baslik: str, soru: str, t: pd.DataFrame, ortalama: float, yatay: bool,
+           eksen_basligi: str, yorum: str) -> None:
     st.subheader(baslik)
     st.caption(soru)
     st.altair_chart(cubuk_grafik(t, ortalama, yatay, eksen_basligi), width="stretch")
@@ -126,7 +127,7 @@ def bolum(baslik: str, soru: str, t: pd.DataFrame, ortalama: float, yatay: bool,
     az = t[t["rezervasyon"] < AZ_KAYIT]
     if len(az):
         liste = ", ".join(f"{k} ({n})" for k, n in zip(az["kategori"], az["rezervasyon_metin"]))
-        st.caption(f"⚠️ Az rezervasyon olduğu için oranı güvenilir değil: {liste}.")
+        st.caption(f"Az rezervasyon olduğu için oranı güvenilir değil: {liste}.")
     with st.expander("Tablo olarak göster"):
         st.dataframe(
             t[["kategori", "rezervasyon", "iptal", "oran"]].rename(columns={
@@ -153,33 +154,33 @@ diger_ad = OTEL[diger_otel["hotel"].iloc[0]].lower()
 
 st.title("Analiz")
 st.write(
-    f"Veri setindeki **{OTEL[otel].lower()}** rezervasyonlarında (2015–2017) iptallerin "
-    "nerede yoğunlaştığını gösterir. Otel türünü sol menüden değiştirebilirsiniz."
+    f"Veri setinde {OTEL[otel].lower()} için 2015–2017 arasında {sayi(int(w.sum()))} rezervasyon var; "
+    f"bunların {sayi(int((w * df['is_canceled']).sum()))} tanesi iptal edilmiş "
+    f"({yuzde(ortalama)}). Aşağıdaki grafikler iptallerin nerede yoğunlaştığını gösterir."
 )
+st.caption(f"Karşılaştırma için {diger_ad}nde iptal oranı {yuzde(diger_oran)}. "
+           "Otel türünü sol menüden değiştirebilirsiniz.")
 
-c1, c2, c3 = st.columns(3)
-c1.metric("Rezervasyon", sayi(int(w.sum())))
-c2.metric("İptal edilen", sayi(int((w * df["is_canceled"]).sum())))
-c3.metric("İptal oranı", yuzde(ortalama))
-st.caption(f"Karşılaştırma için {diger_ad}nde iptal oranı {yuzde(diger_oran)}.")
+ust_sol, ust_sag = st.columns(2, gap="large")
+alt_sol, alt_sag = st.columns(2, gap="large")
 
 # Aylar
 t_ay = oran_tablosu(df.assign(ay=df["arrival_date_month"].map(AY_ADI)), "ay", sira=AYLAR_TR)
 yuksek, dusuk = en_yuksek_dusuk(t_ay)
-bolum("Aylara göre", "Giriş ayına göre iptal oranı: hangi dönemlerde daha dikkatli olmalı?",
+bolum(ust_sol, "Aylara göre", "Giriş ayına göre iptal oranı: hangi dönemlerde daha dikkatli olmalı?",
       t_ay, ortalama, yatay=False, eksen_basligi="Giriş ayı",
-      yorum=f"İptal en çok **{yuksek['kategori']}** ({yuksek['oran_metin']}), en az "
-            f"**{dusuk['kategori']}** ({dusuk['oran_metin']}) girişli rezervasyonlarda.")
+      yorum=f"İptal en çok {yuksek['kategori']} ({yuksek['oran_metin']}), en az "
+            f"{dusuk['kategori']} ({dusuk['oran_metin']}) girişli rezervasyonlarda.")
 
 # Rezervasyonun ne kadar önceden yapıldığı
 lead = pd.cut(df["lead_time"], LEAD_SINIRLAR, labels=LEAD_ETIKETLER)
 t_lead = oran_tablosu(df.assign(lead=lead), "lead", sira=LEAD_ETIKETLER)
 ilk, son = t_lead.iloc[0], t_lead.iloc[-1]
-bolum("Rezervasyonun ne kadar önceden yapıldığı",
+bolum(ust_sag, "Rezervasyonun ne kadar önceden yapıldığı",
       "Girişten kaç gün önce yapılan rezervasyonlar daha çok iptal ediliyor?",
       t_lead, ortalama, yatay=False, eksen_basligi="Girişe kalan süre",
-      yorum=f"Girişe **{ilk['kategori']}** kala yapılan rezervasyonlarda iptal oranı "
-            f"{ilk['oran_metin']}, **{son['kategori']}** önceden yapılanlarda {son['oran_metin']}. "
+      yorum=f"Girişe {ilk['kategori']} kala yapılan rezervasyonlarda iptal oranı "
+            f"{ilk['oran_metin']}, {son['kategori']} önceden yapılanlarda {son['oran_metin']}. "
             "Girişten çok önce yapılan rezervasyonlar daha riskli.")
 
 # Depozito
@@ -188,19 +189,19 @@ iade_yok = df[df["deposit_type"] == "Non Refund"]
 iade_yok_oran = t_dep.loc[t_dep["kategori"] == DEPOZITO["Non Refund"], "oran_metin"].iloc[0]
 grup_acente_payi = (iade_yok["grup_buyuklugu"]
                     * iade_yok["market_segment"].isin(["Groups", "Offline TA/TO"])).sum() / iade_yok["grup_buyuklugu"].sum()
-bolum("Depozito türüne göre", "Depozito türü iptal oranını nasıl değiştiriyor?",
+bolum(alt_sol, "Depozito türüne göre", "Depozito türü iptal oranını nasıl değiştiriyor?",
       t_dep, ortalama, yatay=True, eksen_basligi="Depozito",
-      yorum=f"**İade edilmez depozitolu** rezervasyonlarda iptal oranı {iade_yok_oran}. "
+      yorum=f"İade edilmez depozitolu rezervasyonlarda iptal oranı {iade_yok_oran}. "
             "Depozitonun iptali azaltması beklenirdi, veride tersi görülüyor. Bu rezervasyonların "
             f"büyük kısmı ({yuzde(grup_acente_payi)}) grup ya da seyahat acentesi rezervasyonu.")
 
 # Kaynak
 t_seg = oran_tablosu(df.assign(kaynak=df["market_segment"].map(SEGMENT)), "kaynak")
 yuksek, dusuk = en_yuksek_dusuk(t_seg)
-bolum("Rezervasyon kaynağına göre", "Rezervasyon nereden geldiğinde iptal daha sık?",
+bolum(alt_sag, "Rezervasyon kaynağına göre", "Rezervasyon nereden geldiğinde iptal daha sık?",
       t_seg, ortalama, yatay=True, eksen_basligi="Kaynak",
-      yorum=f"İptal en çok **{yuksek['kategori'].lower()}** ({yuksek['oran_metin']}), en az "
-            f"**{dusuk['kategori'].lower()}** ({dusuk['oran_metin']}) rezervasyonlarında.")
+      yorum=f"İptal en çok {yuksek['kategori'].lower()} ({yuksek['oran_metin']}), en az "
+            f"{dusuk['kategori'].lower()} ({dusuk['oran_metin']}) rezervasyonlarında.")
 
 st.divider()
 st.caption(
