@@ -30,6 +30,26 @@ def add_adr_kisi_basi(df: pd.DataFrame) -> pd.DataFrame:
     df["adr_kisi_basi"] = df["adr"] / toplam_misafir
     return df
 
+# Eğitim setinde çok az görülen ve anlamca birleştirilebileceği başka bir kategorisi olmayan değerler
+# "Diğer" kategorisine alınıyor (künye 3.4, bkz. 08 bölüm 5). Sabit eşleme, veriden öğrenilmez.
+NADIR_KATEGORILER = {
+    "reserved_room_type": {"L": "Diğer"},   # tüm veride 6 satır, doğrulama ve testte hiç yok
+}
+
+
+def birlestir_nadir_kategoriler(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    NADIR_KATEGORILER'deki nadir değerleri "Diğer" kategorisine alır.
+    Şu an yalnızca reserved_room_type'taki L oda tipi (6 satır) birleşiyor.
+    Diğer az görülen kategoriler (Refundable, Corporate | 91+, Corporate | 8+) anlamları farklı
+    ya da zaten birleştirilmiş dilimler olduğu için olduğu gibi kalıyor (bkz. 08 bölüm 5).
+    Orijinal veri setini değiştirmez.
+    """
+    df = df.copy()
+    for sutun, esleme in NADIR_KATEGORILER.items():
+        if sutun in df.columns:
+            df[sutun] = df[sutun].replace(esleme)
+    return df
 
 # Az kayıtlı segmentler, anlamca benzer büyük segmente katılıyor
 SEGMENT_BIRLESTIR = {
