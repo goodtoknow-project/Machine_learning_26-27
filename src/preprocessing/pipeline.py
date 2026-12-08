@@ -17,6 +17,7 @@ from src.preprocessing.group_features import (
     add_has_company
 )
 from src.preprocessing.features import (
+    birlestir_nadir_kategoriler,
     add_tatil_konaklama,
     add_hafta_sonu_gelis,
     add_toplam_gece,
@@ -68,6 +69,7 @@ def build_dataset(grupla: bool = True, ozellikler: bool = True, yil: bool = Fals
        add_hafta_sonu_gelis     – arrival_date_year'a ihtiyaç duydukları için sızıntı adımından ÖNCE
     4. drop_leakage_columns     – sızıntılı sütunlar (yıl dahil) çıkarılır
     5. handle_missing           – eksik değerler, has_agent, company silinir
+       birlestir_nadir_kategoriler – nadir kategoriler "Diğer"e alınır (L oda tipi, bkz. 08 bölüm 5)
     6. group_duplicates         – tekrarlı satırlar tek satıra iner, grup_buyuklugu eklenir (grupla=True ise)
     7. diğer yeni özellikler    – toplam_gece, toplam_misafir, adr_kisi_basi, segment_lead, segment_gece, kanal_fiyat
 
@@ -91,6 +93,7 @@ def build_dataset(grupla: bool = True, ozellikler: bool = True, yil: bool = Fals
     df = drop_leakage_columns(df)
     df = add_has_company(df)
     df = handle_missing(df)
+    df = birlestir_nadir_kategoriler(df)
     if yil:
         df["arrival_date_year"] = yil_sutunu.loc[df.index]
     if grupla:
