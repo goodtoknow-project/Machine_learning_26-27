@@ -13,6 +13,9 @@ Kaydedilen sözlük (paket):
     esikler           {"City Hotel": eşik, "Resort Hotel": eşik}; olasılık >= eşik ise "iptal"
     adr_ortalamalari  adr_oran için eğitimden öğrenilen ortalamalar (add_adr_oran'a verilir)
     dogrulama_skoru   doğrulama setinde F1 (Genel, f1_tek, City, Resort), ROC-AUC, PR-AUC
+    kalibrasyon       ekranda gösterilecek yüzde için sigmoid düzeltme {yontem, a, b}; kalibre_et(paket, olasilik) ile
+                      kullanılır (bkz. src/models/kalibrasyon.py, 20). Eşik kararı düzeltilmemiş olasılıkla verilir.
+    kalibrasyon_skoru doğrulamada Brier skoru, düzeltmeden önce ve sonra
     model_adi, otele_esik, aciklama, olusturma, egitim_satir, dogrulama_satir
 """
 import contextlib
@@ -21,12 +24,13 @@ from datetime import datetime
 
 import joblib
 from lightgbm import LGBMClassifier
-from sklearn.metrics import average_precision_score, roc_auc_score
+from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score
 
 from src.data import ROOT
 from src.models.bolme import X_y
 from src.models.esik import esikleri_sec, kat_disi_tahmin, kat_numaralari, model_kur, olc
 from src.models.hazirlik import veri_hazirla
+from src.models.kalibrasyon import kalibrasyon_ogren, kalibre_uygula
 from src.preprocessing.features import adr_ortalamalarini_ogren
 
 MODEL_YOLU = ROOT / "models" / "final_model.joblib"
@@ -56,6 +60,9 @@ def egit_ve_kaydet(yol=MODEL_YOLU) -> dict:
     skor_kat_disi = kat_disi_tahmin(FINAL_MODEL, X_egt, y_egt, kat_no)
     esikler = esikleri_sec(y_egt, skor_kat_disi, w_egt, otel_egt)["A2" if OTELE_ESIK else "A"]
 
+    # 1b. Kalibrasyon: aynı kat dışı tahminlerden (yalnızca ekrandaki yüzde için, bkz. 20)
+    kalibrasyon = kalibrasyon_ogren(skor_kat_disi, y_egt, w_egt)
+
     # 2. Model: eğitim setinin tamamıyla
     pipeline = model_kur(FINAL_MODEL, X_egt).fit(X_egt, y_egt)
 
@@ -66,6 +73,10 @@ def egit_ve_kaydet(yol=MODEL_YOLU) -> dict:
         "roc_auc": roc_auc_score(y_dog, skor_dog, sample_weight=w_dog),
         "pr_auc": average_precision_score(y_dog, skor_dog, sample_weight=w_dog),
     }
+    kalibrasyon_skoru = {
+        "brier_once": brier_score_loss(y_dog, skor_dog, sample_weight=w_dog),
+        "brier_sonra": brier_score_loss(y_dog, kalibre_uygula(kalibrasyon, skor_dog), sample_weight=w_dog),
+    }
 
     paket = {
         "pipeline": pipeline,
@@ -73,6 +84,8 @@ def egit_ve_kaydet(yol=MODEL_YOLU) -> dict:
         "esikler": esikler,
         "adr_ortalamalari": adr_ortalamalarini_ogren(egitim),   # veri_hazirla'daki ile aynı
         "dogrulama_skoru": dogrulama_skoru,
+        "kalibrasyon": kalibrasyon,
+        "kalibrasyon_skoru": kalibrasyon_skoru,
         "model_adi": FINAL_MODEL_ADI,
         "otele_esik": OTELE_ESIK,
         "aciklama": f"{FINAL_MODEL_ADI}, {'otele göre eşik' if OTELE_ESIK else 'tek eşik'}",
@@ -93,3 +106,5 @@ if __name__ == "__main__":
           f"{len(paket['ozellikler'])} sütun")
     print("Eşikler:", {o: round(e, 3) for o, e in paket["esikler"].items()})
     print("Doğrulama:", {ad: round(d, 3) for ad, d in paket["dogrulama_skoru"].items()})
+    print("Kalibrasyon:", {ad: (round(d, 3) if isinstance(d, float) else d) for ad, d in paket["kalibrasyon"].items()})
+    print("Brier (doğrulama):", {ad: round(d, 4) for ad, d in paket["kalibrasyon_skoru"].items()})
