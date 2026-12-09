@@ -17,19 +17,20 @@ PANSIYON = {
 }
 
 # Çalışana tek soru sorulur: "Rezervasyon nereden geldi?" Her cevap arka planda modelin
-# beklediği üç değere çevrilir: (market_segment, distribution_channel, has_agent).
+# beklediği dört değere çevrilir: (market_segment, distribution_channel, has_agent, has_company).
 # Değerler, verideki o kaynak için en yaygın kombinasyondur. Tek istisna "Doğrudan":
 # veride doğrudan rezervasyonların yaklaşık yarısında da acente kodu var; anlamı belirsiz
-# olduğu için acentesiz (0) alındı.
+# olduğu için acentesiz (0) alındı. has_company yalnızca kurumsal ve havayolu kaynaklarında 1:
+# veride bu kaynakların %85–90'ında şirket kaydı var, diğerlerinde neredeyse hiç yok.
 KAYNAK = {
-    "online_acente": ("Online acente (Booking, Expedia vb.)", ("Online TA", "TA/TO", 1)),
-    "acente": ("Seyahat acentesi / tur operatörü", ("Offline TA/TO", "TA/TO", 1)),
-    "dogrudan": ("Doğrudan otel (telefon, web sitesi, resepsiyon)", ("Direct", "Direct", 0)),
-    "kurumsal": ("Kurumsal anlaşma", ("Corporate", "Corporate", 0)),
-    "grup": ("Grup rezervasyonu", ("Groups", "TA/TO", 1)),
-    "gds": ("Küresel dağıtım sistemi (GDS)", ("Online TA", "GDS", 1)),
-    "havayolu": ("Havayolu ekibi", ("Aviation", "Corporate", 0)),
-    "ucretsiz": ("Ücretsiz konaklama", ("Complementary", "Direct", 0)),
+    "online_acente": ("Online acente (Booking, Expedia vb.)", ("Online TA", "TA/TO", 1, 0)),
+    "acente": ("Seyahat acentesi / tur operatörü", ("Offline TA/TO", "TA/TO", 1, 0)),
+    "dogrudan": ("Doğrudan otel (telefon, web sitesi, resepsiyon)", ("Direct", "Direct", 0, 0)),
+    "kurumsal": ("Kurumsal anlaşma", ("Corporate", "Corporate", 0, 1)),
+    "grup": ("Grup rezervasyonu", ("Groups", "TA/TO", 1, 0)),
+    "gds": ("Küresel dağıtım sistemi (GDS)", ("Online TA", "GDS", 1, 0)),
+    "havayolu": ("Havayolu ekibi", ("Aviation", "Corporate", 0, 1)),
+    "ucretsiz": ("Ücretsiz konaklama", ("Complementary", "Direct", 0, 0)),
 }
 
 DEPOZITO = {
@@ -72,7 +73,6 @@ VARSAYILAN = {
     "cocuk": 0,
     "bebek": 0,
     "daha_once_kaldi": False,
-    "onceki_iptal": 0,
     "onceki_iptal_olmayan": 0,
     "bekleme_gunu": 0,
 }
@@ -94,11 +94,19 @@ GEREKCE_GRUBU = {
     "distribution_channel": "Rezervasyon kaynağı",
     "has_agent": "Rezervasyon kaynağı",
     "is_repeated_guest": "Müşteri geçmişi",
-    "previous_cancellations": "Müşteri geçmişi",
     "previous_bookings_not_canceled": "Müşteri geçmişi",
     "reserved_room_type": "Oda tipi",
     "deposit_type": "Depozito",
     "days_in_waiting_list": "Bekleme listesi",
     "customer_type": "Müşteri türü",
     "adr": "Gecelik fiyat",
+    # Yeni özellikler. Birleşim sütunları (kaynak × başka bilgi) ait oldukları konunun başlığına katılır,
+    # tek başına yeni bilgi taşıyanların kendi başlığı var.
+    "segment_lead": "Rezervasyonun ne kadar önceden yapıldığı",
+    "segment_gece": "Konaklama süresi",
+    "kanal_fiyat": "Gecelik fiyat",
+    "has_company": "Rezervasyon kaynağı",
+    "adr_oran": "Fiyatın dönem ortalamasına göre durumu",
+    "tatil_konaklama": "Resmi tatile denk gelmesi",
+    "hafta_sonu_gelis": "Hafta sonu gelişi",
 }
