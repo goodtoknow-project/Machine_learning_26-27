@@ -98,7 +98,7 @@ with sonuc_sutunu:
         st.markdown("\n".join(f"- {h}" for h in hatalar))
         st.stop()
 
-    X = tahmin.ozellikleri_hazirla(bilgi, paket["ozellikler"])
+    X = tahmin.ozellikleri_hazirla(bilgi, paket)
     olasilik = float(tahmin.iptal_olasiligi(paket, X)[0])
     seviye = tahmin.risk_seviyesi(olasilik)
 
