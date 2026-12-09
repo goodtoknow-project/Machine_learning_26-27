@@ -26,6 +26,7 @@ from src.preprocessing.features import (
     add_segment_lead,
     add_segment_gece,
     add_kanal_fiyat,
+    add_adr_oran,
 )
 
 # Yeni özellik sütunları (ozellikler=False ile çıkarılanlar)
@@ -110,3 +111,35 @@ def build_dataset(grupla: bool = True, ozellikler: bool = True, yil: bool = Fals
         df = df.drop(columns=YENI_OZELLIKLER, errors="ignore")   # adr_oran burada henüz yok
 
     return df.reset_index(drop=True)
+
+
+def ozellikleri_ekle(df: pd.DataFrame, adr_ortalamalari: dict | None = None) -> pd.DataFrame:
+    """
+    Temizlenmiş ham satırlara modelin kullandığı yeni özellikleri ekler (arayüz için).
+
+    Arayüzde formdan gelen rezervasyon bu fonksiyondan geçirilir; böylece özellikler eğitimdeki
+    ile aynı fonksiyonlarla hesaplanır. build_dataset() ile aynı sonucu verdiği notebook 19'da kontrol ediliyor.
+
+    Girdi: ham veri sütunları (sızıntılı sütunlar ve previous_cancellations olmadan) ve
+    - arrival_date_year: tatil ve hafta sonu gelişi için gerekli, modele verilmez
+    - has_agent, has_company: 0/1
+    adr_ortalamalari: final model paketindeki "adr_ortalamalari". Verilirse adr_oran da eklenir.
+
+    Adımlar build_dataset() ile aynı sırada: tatil_konaklama, hafta_sonu_gelis,
+    birlestir_nadir_kategoriler (L -> Diğer), toplam_gece, toplam_misafir, adr_kisi_basi,
+    segment_lead, segment_gece, kanal_fiyat, (adr_oran).
+    Modele girecek sütunları seçmek çağıranın işidir (paket["ozellikler"]).
+    Orijinal veri setini değiştirmez.
+    """
+    df = add_tatil_konaklama(df)
+    df = add_hafta_sonu_gelis(df)
+    df = birlestir_nadir_kategoriler(df)
+    df = add_toplam_gece(df)
+    df = add_toplam_misafir(df)
+    df = add_adr_kisi_basi(df)
+    df = add_segment_lead(df)
+    df = add_segment_gece(df)
+    df = add_kanal_fiyat(df)
+    if adr_ortalamalari is not None:
+        df = add_adr_oran(df, adr_ortalamalari)
+    return df
