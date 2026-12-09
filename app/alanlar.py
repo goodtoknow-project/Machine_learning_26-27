@@ -73,7 +73,6 @@ VARSAYILAN = {
     "cocuk": 0,
     "bebek": 0,
     "daha_once_kaldi": False,
-    "onceki_iptal": 0,
     "onceki_iptal_olmayan": 0,
     "bekleme_gunu": 0,
 }

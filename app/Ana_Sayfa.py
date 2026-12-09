@@ -17,7 +17,7 @@ ortak.sayfa_ayari()
 ortak.otel_ayari()
 paket = ortak.model_getir()
 if paket is not None:
-    ortak.gecici_model_notu(paket)
+    ortak.model_notu(paket)
 
 st.title(ortak.UYGULAMA_ADI)
 

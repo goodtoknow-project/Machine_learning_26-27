@@ -17,7 +17,7 @@ otel = ortak.otel_ayari()
 paket = ortak.model_getir()
 if paket is None:
     st.stop()
-ortak.gecici_model_notu(paket)
+ortak.model_notu(paket)
 
 st.title("Tek Rezervasyon")
 
@@ -65,8 +65,6 @@ with form_sutunu, st.form("rezervasyon", border=False):
         with c2:
             daha_once_kaldi = st.toggle("Misafir daha önce otelde kaldı",
                                         value=VARSAYILAN["daha_once_kaldi"])
-            onceki_iptal = st.number_input("Önceki iptal sayısı", min_value=0,
-                                           value=VARSAYILAN["onceki_iptal"])
             onceki_iptal_olmayan = st.number_input("Önceki iptal edilmeyen rezervasyon", min_value=0,
                                                    value=VARSAYILAN["onceki_iptal_olmayan"])
             bekleme_gunu = st.number_input("Bekleme listesinde geçen gün", min_value=0,
@@ -86,8 +84,7 @@ bilgi = dict(
     yetiskin=int(yetiskin), cocuk=int(cocuk), bebek=int(bebek),
     pansiyon=pansiyon, kaynak=kaynak, depozito=depozito,
     musteri_turu=musteri_turu, oda_tipi=oda_tipi, gecelik_fiyat=gecelik_fiyat,
-    daha_once_kaldi=daha_once_kaldi, onceki_iptal=int(onceki_iptal),
-    onceki_iptal_olmayan=int(onceki_iptal_olmayan), bekleme_gunu=int(bekleme_gunu),
+    daha_once_kaldi=daha_once_kaldi, onceki_iptal_olmayan=int(onceki_iptal_olmayan), bekleme_gunu=int(bekleme_gunu),
 )
 
 with sonuc_sutunu:
@@ -111,5 +108,5 @@ with sonuc_sutunu:
     st.markdown("#### Sonucu etkileyenler")
     neden = tahmin.gerekce(paket, X, bilgi)
     ortak.etken_grafigi(neden["artiranlar"], neden["azaltanlar"])
-    st.caption("Çubuklar, bu rezervasyonun tipik bir rezervasyondan hangi bilgilerde ayrıldığını "
-               "ve bunun riski ne kadar değiştirdiğini gösterir. Uzun çubuk, büyük etki demektir.")
+    st.caption("Çubuklar, bu rezervasyonun hangi bilgilerinin riski ortalama bir rezervasyona göre "
+               "artırdığını ya da azalttığını gösterir. Uzun çubuk, büyük etki demektir.")

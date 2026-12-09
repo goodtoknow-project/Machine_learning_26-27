@@ -50,24 +50,31 @@ def model_getir() -> dict | None:
         return _yukle(str(yol), yol.stat().st_mtime)
 
     st.write("Tahmin yapabilmek için önce modelin oluşturulması gerekiyor.")
-    if st.button("Modeli oluştur", help="Yaklaşık yarım dakika sürer."):
-        from gecici_model import egit_ve_kaydet
+    if st.button("Modeli oluştur", help="Birkaç dakika sürer: model, eşikler için 5 kez ve "
+                                        "sonra tüm eğitim verisiyle bir kez eğitilir."):
+        from src.models.final_model import egit_ve_kaydet
         with st.spinner("Model eğitiliyor..."):
             egit_ve_kaydet()
         st.rerun()
     return None
 
 
-def gecici_model_notu(paket: dict) -> None:
-    st.sidebar.caption(
-        "Şu an geçici bir model kullanılıyor. Sonuçlar ön izleme amaçlıdır; "
-        "ekibin asıl modeli hazır olunca değiştirilecek."
-    )
+def _ondalik(sayi: float) -> str:
+    return f"{sayi:.2f}".replace(".", ",")
+
+
+def model_notu(paket: dict) -> None:
+    """Kenar çubuğunda "Model hakkında": model, eşikler ve modelin eğitimde görmediği veride ölçülen başarı."""
     with st.sidebar.expander("Model hakkında"):
-        skor = paket["test_skoru"]
         st.write(paket["aciklama"])
-        st.write(f"2017 rezervasyonlarında (modelin görmediği veri) ölçülen başarı:")
-        st.write(f"- ROC-AUC: {skor['roc_auc']:.2f}\n- PR-AUC: {skor['pr_auc']:.2f}")
+        esik = paket["esikler"]
+        st.write(f"Karar eşiği: {OTEL['City Hotel']} {_ondalik(esik['City Hotel'])}, "
+                 f"{OTEL['Resort Hotel']} {_ondalik(esik['Resort Hotel'])}")
+        skor = paket["dogrulama_skoru"]
+        st.write("Doğrulama verisinde (modelin eğitimde görmediği rezervasyonlar) ölçülen başarı:")
+        st.write(f"- F1: {_ondalik(skor['Genel'])} ({OTEL['City Hotel']} {_ondalik(skor['City Hotel'])}, "
+                 f"{OTEL['Resort Hotel']} {_ondalik(skor['Resort Hotel'])})\n"
+                 f"- ROC-AUC: {_ondalik(skor['roc_auc'])}\n- PR-AUC: {_ondalik(skor['pr_auc'])}")
         st.caption(f"Oluşturma: {paket['olusturma']}")
 
 
@@ -128,7 +135,7 @@ def etken_grafigi(artiranlar: list, azaltanlar: list) -> None:
 
     satirlar = sorted(artiranlar + azaltanlar, key=lambda s: s[2], reverse=True)
     if not satirlar:
-        st.caption("Bu rezervasyon tipik bir rezervasyona çok benziyor; öne çıkan bir etken yok.")
+        st.caption("Bu rezervasyon ortalama bir rezervasyona çok benziyor; öne çıkan bir etken yok.")
         return
     sinir = max(abs(k) for _, _, k in satirlar)
 
