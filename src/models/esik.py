@@ -65,3 +65,27 @@ def olc(y, skor, w, otel, esikler) -> dict:
         m = (otel == o).to_numpy()
         satir[o] = f1_kirilimi(y[m], skor[m], w[m], esik[m])["f1"]
     return satir
+
+
+
+ORTA_KAPSAMA = 0.90   # Orta + Yüksek, iptallerin bu kadarını kapsamalı (bkz. 18, bölüm 7)
+
+
+def risk_sinirlari_sec(y, skor, w, otel, esikler, kapsama=ORTA_KAPSAMA) -> dict:
+    """Her otel için risk seviyesi sınırları (düzeltilmemiş olasılık ölçeğinde).
+
+    - yuksek: otelin karar eşiği (esikler); bunun üstü "Yüksek", modelin "iptal" dediği yer.
+    - orta:   o oteldeki iptallerin (rezervasyon başına) `kapsama` kadarını Orta ya da Yüksek'e alan
+              en yüksek sınır; bunun altı "Düşük".
+    Kat dışı tahminlerle kullanılır (eşiklerle aynı tahminler). Döndürür: {otel: {"orta": ..., "yuksek": ...}}
+    """
+    sinirlar = {}
+    for o in OTELLER:
+        m = (otel == o) & (y == 1)
+        s = np.asarray(skor[m], dtype=float)
+        a = np.asarray(w[m], dtype=float)
+        sira = np.argsort(-s)                                  # büyükten küçüğe
+        birikimli = np.cumsum(a[sira]) / a.sum()               # en yüksek skorlardan başlayarak yakalanan iptal payı
+        orta = float(s[sira][np.searchsorted(birikimli, kapsama)])
+        sinirlar[o] = {"orta": min(orta, esikler[o]), "yuksek": esikler[o]}
+    return sinirlar

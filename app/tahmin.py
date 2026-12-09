@@ -19,13 +19,12 @@ import joblib
 import numpy as np
 import pandas as pd
 
+from src.models.kalibrasyon import kalibre_et
 from src.preprocessing.pipeline import ozellikleri_ekle
 from alanlar import AYLAR_EN, DEPOZITO, GEREKCE_GRUBU, KAYNAK, MUSTERI_TURU, ODA_TIPI, OTEL, PANSIYON
 
 MODEL_YOLU = ROOT / "models" / "final_model.joblib"
 
-# Geçici sınırlar; kesin sınırlar ekibin eşik ayarı adımında belirlenecek.
-RISK_SINIRLARI = (0.30, 0.60)
 VERIDEKI_EN_UZUN_LEAD_TIME = 737
 
 
@@ -115,13 +114,28 @@ def iptal_olasiligi(paket: dict, X: pd.DataFrame) -> np.ndarray:
     return paket["pipeline"].predict_proba(X)[:, 1]
 
 
-def risk_seviyesi(olasilik: float) -> str:
-    dusuk, yuksek = RISK_SINIRLARI
-    if olasilik < dusuk:
-        return "Düşük"
-    if olasilik < yuksek:
+def risk_seviyesi(paket: dict, olasilik: float, otel: str) -> str:
+    """Düzeltilmemiş olasılık ve otelin sınırlarıyla risk seviyesi.
+    Yüksek: otelin karar eşiğinin üstü (modelin "iptal" dediği yer). Orta: iptallerin %90'ını
+    Orta ya da Yüksek'e alan sınırın üstü. Sınırlar final_model.py'de seçiliyor (bkz. 18, bölüm 7)."""
+    sinir = paket["risk_sinirlari"][otel]
+    if olasilik >= sinir["yuksek"]:
+        return "Yüksek"
+    if olasilik >= sinir["orta"]:
         return "Orta"
-    return "Yüksek"
+    return "Düşük"
+
+
+def gosterilen_yuzde(paket: dict, olasilik: float) -> float:
+    """Ekranda gösterilen iptal olasılığı: kalibrasyonla gerçek iptal oranına çevrilmiş hali (bkz. 20).
+    Karar (risk_seviyesi) düzeltilmemiş olasılıkla verilir; düzeltme sıralamayı değiştirmez."""
+    return float(kalibre_et(paket, olasilik))
+
+
+def ekran_sinirlari(paket: dict, otel: str) -> tuple[float, float]:
+    """Otelin Orta ve Yüksek sınırlarının ekrandaki (düzeltilmiş) karşılıkları."""
+    sinir = paket["risk_sinirlari"][otel]
+    return gosterilen_yuzde(paket, sinir["orta"]), gosterilen_yuzde(paket, sinir["yuksek"])
 
 
 GUNLER = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"]

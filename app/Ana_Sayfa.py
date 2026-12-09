@@ -11,10 +11,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import streamlit as st
 
 import ortak
+import tahmin
+from alanlar import OTEL
 
 ortak.sayfa_ayari()
 
-ortak.otel_ayari()
+otel = ortak.otel_ayari()
 paket = ortak.model_getir()
 if paket is not None:
     ortak.model_notu(paket)
@@ -39,13 +41,14 @@ with sol:
 
 with sag:
     st.subheader("Risk seviyeleri")
+    sinirlar = tahmin.ekran_sinirlari(paket, otel) if paket is not None else None
     satirlar = "".join(
         f"""<tr>
   <td style="padding:.7rem .8rem .7rem 0;vertical-align:top;white-space:nowrap">
     <span style="display:inline-block;width:.8rem;height:.8rem;margin-right:.5rem;
                  vertical-align:-1px;background:{ortak.RISK_TONU[seviye]}"></span>{seviye}
     <div style="margin-left:1.3rem;font-size:.85rem;color:{ortak.TAS_GRISI}">
-      {ortak.risk_aralik_metni(seviye)}</div></td>
+      {ortak.risk_aralik_metni(seviye, sinirlar) if sinirlar else ""}</div></td>
   <td style="padding:.7rem 0;vertical-align:top">{oneri}</td>
 </tr>"""
         for seviye, oneri in ortak.RISK_ONERISI.items()
@@ -57,4 +60,6 @@ with sag:
     <th style="font-weight:400;padding-bottom:.3rem">Ne yapmalı</th></tr></thead>
   <tbody style="border-top:1px solid #D6DCE4">{satirlar}</tbody>
 </table>""")
-    st.caption("Sınırlar geçicidir; ekibin eşik ayarı adımında kesinleşecek.")
+    st.caption(f"Sınırlar {OTEL[otel].lower()} için. Yüksek: modelin rezervasyonu iptal olarak "
+               "tahmin ettiği seviye. Orta ve Yüksek birlikte, geçmişte iptal edilen rezervasyonların "
+               "%90'ını kapsıyor. Oteli sol menüden değiştirince sınırlar da değişir.")

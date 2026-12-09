@@ -93,15 +93,17 @@ RISK_ONERISI = {
 }
 
 
-def risk_aralik_metni(seviye: str) -> str:
-    """Seviyenin olasılık aralığı, örn. "%30–%60". Ek almayan yazım: sınırlar değişse de doğru okunur."""
-    dusuk, yuksek = (round(x * 100) for x in tahmin.RISK_SINIRLARI)
+def risk_aralik_metni(seviye: str, sinirlar: tuple[float, float]) -> str:
+    """Seviyenin olasılık aralığı, örn. "%12–%41". Ek almayan yazım: sınırlar değişse de doğru okunur.
+    sinirlar: seçili otelin Orta ve Yüksek sınırları, ekrandaki (düzeltilmiş) ölçekte (tahmin.ekran_sinirlari)."""
+    dusuk, yuksek = (round(x * 100) for x in sinirlar)
     return {"Düşük": f"%0–%{dusuk}", "Orta": f"%{dusuk}–%{yuksek}", "Yüksek": f"%{yuksek}–%100"}[seviye]
 
 
-def risk_olcegi(olasilik: float, seviye: str) -> None:
-    """Büyük olasılık rakamı, seviyenin adı ve sınırların görüldüğü yatay ölçek."""
-    dusuk, yuksek = tahmin.RISK_SINIRLARI
+def risk_olcegi(olasilik: float, seviye: str, sinirlar: tuple[float, float]) -> None:
+    """Büyük olasılık rakamı, seviyenin adı ve sınırların görüldüğü yatay ölçek.
+    olasilik ve sinirlar ekrandaki (düzeltilmiş) ölçekte; seviye tahmin.risk_seviyesi'nden gelir."""
+    dusuk, yuksek = sinirlar
     dilimler = [("Düşük", 0.0, dusuk), ("Orta", dusuk, yuksek), ("Yüksek", yuksek, 1.0)]
     parcalar, etiketler = [], []
     for ad, bas, son in dilimler:

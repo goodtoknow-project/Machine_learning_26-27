@@ -96,10 +96,10 @@ with sonuc_sutunu:
         st.stop()
 
     X = tahmin.ozellikleri_hazirla(bilgi, paket)
-    olasilik = float(tahmin.iptal_olasiligi(paket, X)[0])
-    seviye = tahmin.risk_seviyesi(olasilik)
+    olasilik = float(tahmin.iptal_olasiligi(paket, X)[0])      # düzeltilmemiş: karar bununla
+    seviye = tahmin.risk_seviyesi(paket, olasilik, otel)
 
-    ortak.risk_olcegi(olasilik, seviye)
+    ortak.risk_olcegi(tahmin.gosterilen_yuzde(paket, olasilik), seviye, tahmin.ekran_sinirlari(paket, otel))
     st.markdown("#### Ne yapmalı")
     st.write(ortak.RISK_ONERISI[seviye])
     for u in uyarilar:

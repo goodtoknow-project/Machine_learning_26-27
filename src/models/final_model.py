@@ -12,6 +12,8 @@ Kaydedilen sözlük (paket):
     ozellikler        modelin beklediği 28 sütun, bu sırayla
     esikler           {"City Hotel": eşik, "Resort Hotel": eşik}; olasılık >= eşik ise "iptal"
     adr_ortalamalari  adr_oran için eğitimden öğrenilen ortalamalar (add_adr_oran'a verilir)
+    risk_sinirlari    {otel: {"orta": ..., "yuksek": ...}} düzeltilmemiş olasılık ölçeğinde; yuksek = eşik,
+                      orta = iptallerin %90'ını Orta ya da Yüksek'e alan sınır (bkz. esik.risk_sinirlari_sec, 18 bölüm 7)
     dogrulama_skoru   doğrulama setinde F1 (Genel, f1_tek, City, Resort), ROC-AUC, PR-AUC
     kalibrasyon       ekranda gösterilecek yüzde için sigmoid düzeltme {yontem, a, b}; kalibre_et(paket, olasilik) ile
                       kullanılır (bkz. src/models/kalibrasyon.py, 20). Eşik kararı düzeltilmemiş olasılıkla verilir.
@@ -28,7 +30,7 @@ from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_s
 
 from src.data import ROOT
 from src.models.bolme import X_y
-from src.models.esik import esikleri_sec, kat_disi_tahmin, kat_numaralari, model_kur, olc
+from src.models.esik import esikleri_sec, kat_disi_tahmin, kat_numaralari, model_kur, olc, risk_sinirlari_sec
 from src.models.hazirlik import veri_hazirla
 from src.models.kalibrasyon import kalibrasyon_ogren, kalibre_uygula
 from src.preprocessing.features import adr_ortalamalarini_ogren
@@ -59,6 +61,7 @@ def egit_ve_kaydet(yol=MODEL_YOLU) -> dict:
     kat_no = kat_numaralari(X_egt, y_egt)
     skor_kat_disi = kat_disi_tahmin(FINAL_MODEL, X_egt, y_egt, kat_no)
     esikler = esikleri_sec(y_egt, skor_kat_disi, w_egt, otel_egt)["A2" if OTELE_ESIK else "A"]
+    risk_sinirlari = risk_sinirlari_sec(y_egt, skor_kat_disi, w_egt, otel_egt, esikler)
 
     # 1b. Kalibrasyon: aynı kat dışı tahminlerden (yalnızca ekrandaki yüzde için, bkz. 20)
     kalibrasyon = kalibrasyon_ogren(skor_kat_disi, y_egt, w_egt)
@@ -82,6 +85,7 @@ def egit_ve_kaydet(yol=MODEL_YOLU) -> dict:
         "pipeline": pipeline,
         "ozellikler": list(X_egt.columns),
         "esikler": esikler,
+        "risk_sinirlari": risk_sinirlari,
         "adr_ortalamalari": adr_ortalamalarini_ogren(egitim),   # veri_hazirla'daki ile aynı
         "dogrulama_skoru": dogrulama_skoru,
         "kalibrasyon": kalibrasyon,
@@ -105,6 +109,8 @@ if __name__ == "__main__":
     print(f"Eğitim: {paket['egitim_satir']:,} satır, doğrulama: {paket['dogrulama_satir']:,} satır, "
           f"{len(paket['ozellikler'])} sütun")
     print("Eşikler:", {o: round(e, 3) for o, e in paket["esikler"].items()})
+    print("Risk sınırları (orta, yüksek):",
+          {o: (round(s["orta"], 3), round(s["yuksek"], 3)) for o, s in paket["risk_sinirlari"].items()})
     print("Doğrulama:", {ad: round(d, 3) for ad, d in paket["dogrulama_skoru"].items()})
     print("Kalibrasyon:", {ad: (round(d, 3) if isinstance(d, float) else d) for ad, d in paket["kalibrasyon"].items()})
     print("Brier (doğrulama):", {ad: round(d, 4) for ad, d in paket["kalibrasyon_skoru"].items()})
