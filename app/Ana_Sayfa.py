@@ -34,9 +34,15 @@ with sol:
     st.page_link("pages/1_Tek_Rezervasyon.py", label="Tek Rezervasyon", icon=":material/person:")
     st.caption("Bir rezervasyonun bilgilerini girin; iptal olasılığını ve onu neyin "
                "etkilediğini görün.")
+    st.page_link("pages/3_Toplu_Tahmin.py", label="Toplu Tahmin", icon=":material/table_view:")
+    st.caption("Birden çok rezervasyonu CSV dosyasıyla yükleyin; her birinin iptal olasılığını ve "
+               "risk seviyesini görün.")
     st.page_link("pages/2_Analiz.py", label="Analiz", icon=":material/bar_chart:")
     st.caption("Geçmiş rezervasyonlarda iptallerin hangi aylarda, ne kadar önceden yapılan "
                "rezervasyonlarda, hangi depozito türünde ve hangi kaynakta yoğunlaştığını görün.")
+    st.page_link("pages/4_Model.py", label="Model", icon=":material/insights:")
+    st.caption("Kullanılan modelin başarısını, diğer modellerle karşılaştırmasını ve hangi bilgilere "
+               "dayandığını görün.")
     st.caption("Otel türünü sol menüden bir kez seçmeniz yeterli; bütün sayfalarda geçerli olur.")
 
 with sag:

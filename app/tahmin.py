@@ -238,3 +238,90 @@ def gerekce(paket: dict, X: pd.DataFrame, bilgi: dict, adet: int = 3,
         "artiranlar": liste(toplam[toplam > 0].sort_values(ascending=False).head(adet)),
         "azaltanlar": liste(toplam[toplam < 0].sort_values().head(adet)),
     }
+
+# --- Toplu tahmin -----------------------------------------------------------
+# CSV, veri setinin (hotel_bookings.csv) sütun adlarıyla gelir. Yalnızca rezervasyon anında bilinen
+# sütunlar istenir: hedef (is_canceled) ve sızıntılı sütunlar (LEAKAGE_DROP_COLS) dosyada varsa yok sayılır.
+# Satırlar eğitimdeki temizlik adımlarından, 19'da build_dataset() ile birebir aynı olduğu kontrol edilen
+# sırayla geçer: clean_invalid_records → add_has_company → handle_missing → ozellikleri_ekle.
+TOPLU_SUTUNLAR = [
+    "hotel", "lead_time", "arrival_date_year", "arrival_date_month", "arrival_date_week_number",
+    "arrival_date_day_of_month", "stays_in_weekend_nights", "stays_in_week_nights", "adults", "children",
+    "babies", "meal", "market_segment", "distribution_channel", "is_repeated_guest",
+    "previous_bookings_not_canceled", "reserved_room_type", "deposit_type", "agent", "company",
+    "days_in_waiting_list", "customer_type", "adr",
+]
+# children boş olabilir (eğitimdeki gibi 0 sayılır); agent ve company'de yalnızca dolu/boş olması kullanılır.
+_SAYISAL = ["lead_time", "arrival_date_year", "arrival_date_week_number", "arrival_date_day_of_month",
+            "stays_in_weekend_nights", "stays_in_week_nights", "adults", "children", "babies",
+            "is_repeated_guest", "previous_bookings_not_canceled", "days_in_waiting_list", "adr"]
+
+
+def toplu_ornek() -> pd.DataFrame:
+    """İndirilebilir örnek dosya: gerekli sütunlar ve uydurma üç rezervasyon (veri setinden alınmadı)."""
+    return pd.DataFrame([
+        ["City Hotel", 45, 2027, "March", 11, 12, 1, 2, 2, 0, 0, "BB", "Online TA", "TA/TO", 0, 0, "A",
+         "No Deposit", 9, None, 0, "Transient", 110.0],
+        ["Resort Hotel", 120, 2027, "July", 28, 8, 2, 5, 2, 1, 0, "HB", "Offline TA/TO", "TA/TO", 0, 0, "D",
+         "No Deposit", 240, None, 0, "Transient", 165.0],
+        ["City Hotel", 7, 2027, "February", 6, 2, 0, 1, 1, 0, 0, "BB", "Corporate", "Corporate", 1, 3, "A",
+         "No Deposit", None, 40, 0, "Transient", 85.0],
+    ], columns=TOPLU_SUTUNLAR)
+
+
+def toplu_tahmin(ham: pd.DataFrame, paket: dict) -> pd.DataFrame:
+    """Yüklenen tablodaki her satır için iptal olasılığı ve risk seviyesi.
+
+    Gerekli sütun eksikse ValueError verir. Hesaplanamayan satırlar atılmaz; "not" sütununda nedeni yazar.
+    Döndürür (yüklenen satır sırasıyla): olasilik (düzeltilmemiş, karar bununla), iptal_olasiligi (ekranda
+    gösterilen, kalibre), risk_seviyesi, not.
+    """
+    import contextlib
+    import io
+
+    from src.preprocessing.data_quality import clean_invalid_records
+    from src.preprocessing.group_features import add_has_company
+    from src.preprocessing.missing import handle_missing
+
+    eksik = [s for s in TOPLU_SUTUNLAR if s not in ham.columns]
+    if eksik:
+        raise ValueError(f"Dosyada şu sütunlar yok: {', '.join(eksik)}")
+
+    df = ham[TOPLU_SUTUNLAR].reset_index(drop=True).copy()
+    sonuc = pd.DataFrame({"olasilik": np.nan, "iptal_olasiligi": np.nan,
+                          "risk_seviyesi": "", "not": ""}, index=df.index)
+
+    def isaretle(maske, metin):
+        maske = pd.Series(maske, index=df.index) & (sonuc["not"] == "")
+        sonuc.loc[maske, "not"] = metin
+
+    for s in _SAYISAL:
+        df[s] = pd.to_numeric(df[s], errors="coerce")
+    bos = df[[s for s in _SAYISAL if s != "children"]].isna().any(axis=1)
+    isaretle(bos, "Sayı olması gereken bir alan boş ya da sayı değil")
+    isaretle(~df["hotel"].isin(OTEL), "Otel 'City Hotel' ya da 'Resort Hotel' olmalı")
+    isaretle(~df["arrival_date_month"].isin(AYLAR_EN), "Giriş ayı İngilizce ay adı olmalı (örn. July)")
+    tarih = pd.to_datetime(pd.DataFrame({
+        "year": df["arrival_date_year"], "month": df["arrival_date_month"].map({a: i + 1 for i, a in enumerate(AYLAR_EN)}),
+        "day": df["arrival_date_day_of_month"]}), errors="coerce")
+    isaretle(tarih.isna(), "Giriş tarihi geçersiz")
+
+    uygun = df[sonuc["not"] == ""]
+    temiz = clean_invalid_records(uygun)
+    isaretle(df.index.isin(uygun.index) & ~df.index.isin(temiz.index),
+             "Hatalı kayıt: misafir yok, fiyat negatif ya da aşırı, ya da bebek sayısı olağan dışı")
+    if len(temiz):
+        yil = temiz["arrival_date_year"]
+        x = add_has_company(temiz.drop(columns="arrival_date_year"))
+        with contextlib.redirect_stdout(io.StringIO()):      # check_missing "✓" yazdırıyor
+            x = handle_missing(x)
+        isaretle(df.index.isin(temiz.index) & ~df.index.isin(x.index), "Rezervasyon kaynağı bilinmiyor (Undefined)")
+        if len(x):
+            x["arrival_date_year"] = yil.loc[x.index]
+            X = ozellikleri_ekle(x, paket["adr_ortalamalari"])[paket["ozellikler"]]
+            p = iptal_olasiligi(paket, X)
+            sonuc.loc[X.index, "olasilik"] = p
+            sonuc.loc[X.index, "iptal_olasiligi"] = kalibre_et(paket, p)
+            sonuc.loc[X.index, "risk_seviyesi"] = [risk_seviyesi(paket, float(o), h)
+                                                   for o, h in zip(p, x["hotel"])]
+    return sonuc
