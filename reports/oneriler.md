@@ -3,7 +3,7 @@
 Bu dosya, modelin ve analizlerin bulgularını otel için uygulanabilir önerilere çeviriyor. Her öneride üç parça var:
 **ne yapılmalı**, **dayanak** (hangi bulgu, hangi notebook) ve **sınır** (önerinin neyi kanıtlamadığı).
 
-Bütün sayılar doğrulama setinden ya da veri analizinden; test setindeki final ölçüm henüz yapılmadı.
+Önerilerdeki sayılar doğrulama setinden ya da veri analizinden geliyor. Final model test setinde bir kez ölçüldü: F1 0,674 (City Hotel 0,719, Resort Hotel 0,567), ROC-AUC 0,837 (23).
 Veri Portekiz'deki iki otelin 2015–2017 rezervasyonlarından geliyor (bkz. künye 7.2).
 
 ---
