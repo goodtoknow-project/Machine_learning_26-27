@@ -18,32 +18,32 @@ ortak.sayfa_ayari()
 
 otel = ortak.otel_ayari()
 paket = ortak.model_getir()
-if paket is not None:
-    ortak.model_notu(paket)
 
-st.title(ortak.UYGULAMA_ADI)
+st.html(ortak.logo_html(yazi_rem=3.25))
+st.write("Rezervasyonun iptal olasılığını, daha rezervasyon anında öğrenin.")
 
 sol, sag = st.columns([3, 2], gap="large")
 
 with sol:
-    st.write(
-        "Bir rezervasyonun iptal edilme olasılığını, rezervasyon anında bilinen bilgilerle "
-        "hesaplar. Riskli rezervasyonda misafirden teyit alabilir, depozito isteyebilir ya da "
-        "doluluk planını buna göre yapabilirsiniz."
-    )
-    st.page_link("pages/1_Tek_Rezervasyon.py", label="Tek Rezervasyon", icon=":material/person:")
-    st.caption("Bir rezervasyonun bilgilerini girin; iptal olasılığını ve onu neyin "
-               "etkilediğini görün.")
-    st.page_link("pages/3_Toplu_Tahmin.py", label="Toplu Tahmin", icon=":material/table_view:")
-    st.caption("Birden çok rezervasyonu CSV dosyasıyla yükleyin; her birinin iptal olasılığını ve "
-               "risk seviyesini görün.")
-    st.page_link("pages/2_Analiz.py", label="Analiz", icon=":material/bar_chart:")
-    st.caption("Geçmiş rezervasyonlarda iptallerin hangi aylarda, ne kadar önceden yapılan "
-               "rezervasyonlarda, hangi depozito türünde ve hangi kaynakta yoğunlaştığını görün.")
-    st.page_link("pages/4_Model.py", label="Model", icon=":material/insights:")
-    st.caption("Kullanılan modelin başarısını, diğer modellerle karşılaştırmasını ve hangi bilgilere "
-               "dayandığını görün.")
-    st.caption("Otel türünü sol menüden bir kez seçmeniz yeterli; bütün sayfalarda geçerli olur.")
+    with st.container(border=True):
+        st.subheader(":material/person: Tek Rezervasyon", anchor=False)
+        st.caption("Bir rezervasyonun bilgilerini girin; iptal olasılığını ve onu neyin etkilediğini görün.")
+        if st.button("Rezervasyon gir", type="primary"):
+            st.switch_page("pages/1_Tek_Rezervasyon.py")
+    with st.container(border=True):
+        st.subheader(":material/table_view: Toplu Tahmin", anchor=False)
+        st.caption("Birden çok rezervasyonu CSV dosyasıyla yükleyin; her birinin iptal olasılığını ve "
+                   "risk seviyesini görün.")
+        if st.button("Dosya yükle", type="primary"):
+            st.switch_page("pages/3_Toplu_Tahmin.py")
+    with st.expander("Nasıl kullanılır?"):
+        st.markdown(
+            "1. Sol menüden otelinizi seçin; risk sınırları otele göre ayarlanır.\n"
+            "2. Tek bir rezervasyon için **Tek Rezervasyon**'u, bir liste için **Toplu Tahmin**'i açın.\n"
+            "3. Riskli rezervasyonda misafirden teyit alın ya da depozito isteyin; doluluk planını "
+            "buna göre yapın.\n\n"
+            "Geçmiş verinin özeti **Analiz**'de, modelin başarısı ve dayandığı bilgiler **Model**'de."
+        )
 
 with sag:
     st.subheader("Risk seviyeleri")
@@ -69,3 +69,5 @@ with sag:
     st.caption(f"Sınırlar {OTEL[otel].lower()} için. Yüksek: modelin rezervasyonu iptal olarak "
                "tahmin ettiği seviye. Orta ve Yüksek birlikte, geçmişte iptal edilen rezervasyonların "
                "%90'ını kapsıyor. Oteli sol menüden değiştirince sınırlar da değişir.")
+
+ortak.sayfa_alti()

@@ -22,8 +22,7 @@ ortak.sayfa_ayari("Model")
 ortak.otel_ayari()
 paket = ortak.model_getir()
 if paket is None:
-    st.stop()
-ortak.model_notu(paket)
+    ortak.dur()
 
 RAPOR = tahmin.ROOT / "reports"
 SKORLAR = RAPOR / "model_skorlari.csv"
@@ -44,7 +43,7 @@ if eksik:
     st.write("Bu sayfanın tabloları ve grafikleri henüz oluşturulmamış: "
              "notebooks/16_degerlendirme_grafikleri.ipynb çalıştırılınca oluşur.")
     st.caption("Eksik: " + ", ".join(eksik))
-    st.stop()
+    ortak.dur()
 
 skor = paket["dogrulama_skoru"]
 esik = paket["esikler"]
@@ -119,3 +118,5 @@ with sag:
                "düşüyor: uzun çubuk, model için önemli bilgi demektir. En önemli 12 bilgi gösteriliyor. "
                "Birbirine benzeyen bilgiler (örneğin fiyat ve fiyatın dönem ortalamasına oranı) önemi "
                "paylaşır, bu yüzden tek başlarına olduğundan az önemli görünebilir.")
+
+ortak.sayfa_alti()

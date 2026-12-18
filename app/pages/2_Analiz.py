@@ -210,3 +210,5 @@ st.caption(
     "rezervasyon bir kez sayılarak hesaplanır. Bu sayfa modelin tahminlerini değil, geçmiş "
     "verinin özetini gösterir."
 )
+
+ortak.sayfa_alti()

@@ -16,8 +16,7 @@ ortak.sayfa_ayari("Tek Rezervasyon")
 otel = ortak.otel_ayari()
 paket = ortak.model_getir()
 if paket is None:
-    st.stop()
-ortak.model_notu(paket)
+    ortak.dur()
 
 st.title("Tek Rezervasyon")
 
@@ -77,7 +76,7 @@ if not gonder:
         st.subheader("Sonuç")
         st.write("Rezervasyon bilgilerini girip \"İptal riskini hesapla\" düğmesine basın. "
                  "İptal olasılığı, ne yapmanız gerektiği ve sonucu etkileyen bilgiler burada görünür.")
-    st.stop()
+    ortak.dur()
 
 bilgi = dict(
     otel=otel, rezervasyon_tarihi=rezervasyon_tarihi, giris=giris, cikis=cikis,
@@ -93,8 +92,10 @@ with sonuc_sutunu:
     if hatalar:
         st.write("Risk hesaplanamadı. Şunları düzeltip yeniden deneyin:")
         st.markdown("\n".join(f"- {h}" for h in hatalar))
-        st.stop()
+if hatalar:
+    ortak.dur()
 
+with sonuc_sutunu:
     X = tahmin.ozellikleri_hazirla(bilgi, paket)
     olasilik = float(tahmin.iptal_olasiligi(paket, X)[0])      # düzeltilmemiş: karar bununla
     seviye = tahmin.risk_seviyesi(paket, olasilik, otel)
@@ -110,3 +111,5 @@ with sonuc_sutunu:
     ortak.etken_grafigi(neden["artiranlar"], neden["azaltanlar"])
     st.caption("Çubuklar, bu rezervasyonun hangi bilgilerinin riski ortalama bir rezervasyona göre "
                "artırdığını ya da azalttığını gösterir. Uzun çubuk, büyük etki demektir.")
+
+ortak.sayfa_alti()

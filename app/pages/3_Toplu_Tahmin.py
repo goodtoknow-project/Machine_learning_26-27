@@ -20,8 +20,7 @@ ortak.sayfa_ayari("Toplu Tahmin")
 ortak.otel_ayari()
 paket = ortak.model_getir()
 if paket is None:
-    st.stop()
-ortak.model_notu(paket)
+    ortak.dur()
 
 st.title("Toplu Tahmin")
 
@@ -43,19 +42,19 @@ with sag:
                    "olduğu anlamına gelir.")
 
 if dosya is None:
-    st.stop()
+    ortak.dur()
 
 try:
     ham = pd.read_csv(dosya)
 except (pd.errors.ParserError, UnicodeDecodeError, pd.errors.EmptyDataError):
     st.write("Dosya okunamadı. Virgülle ayrılmış bir CSV dosyası yükleyin.")
-    st.stop()
+    ortak.dur()
 
 try:
     sonuc = tahmin.toplu_tahmin(ham, paket)
 except ValueError as hata:
     st.write(f"{hata}. Örnek dosyadaki sütun adlarını kullanın.")
-    st.stop()
+    ortak.dur()
 
 # --- Özet ---------------------------------------------------------------------
 st.divider()
@@ -106,3 +105,5 @@ indir["risk_seviyesi"] = sonuc["risk_seviyesi"]
 indir["not"] = sonuc["not"]
 st.download_button("Sonuçları indir (CSV)", indir.to_csv(index=False).encode("utf-8"),
                    file_name="iptal_riski_sonuclari.csv", mime="text/csv")
+
+ortak.sayfa_alti()

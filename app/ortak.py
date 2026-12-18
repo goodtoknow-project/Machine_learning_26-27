@@ -15,25 +15,53 @@ import tahmin
 
 
 UYGULAMA_ADI = "Good to Know"
+SIMGE_YOLU = APP / "gorsel" / "simge.svg"   # tarayıcı sekmesindeki simge (logo_simge ile aynı çizim)
 
 
 def sayfa_ayari(baslik: str | None = None) -> None:
     """Her sayfanın ilk Streamlit çağrısı: sekme başlığı, simge ve geniş düzen."""
     st.set_page_config(
         page_title=f"{baslik} – {UYGULAMA_ADI}" if baslik else UYGULAMA_ADI,
-        page_icon=":material/hotel:",
+        page_icon=str(SIMGE_YOLU),
         layout="wide",
     )
 
 
+def _bolum_basligi(metin: str, yer=None) -> None:
+    (yer or st.sidebar).html(f'<div style="margin:.6rem 0 -.4rem;font-size:.75rem;font-weight:600;'
+                    f'letter-spacing:.08em;text-transform:uppercase;color:{TAS_GRISI}">{metin}</div>')
+
+
 def otel_ayari() -> str:
-    """Kenar çubuğunda otel türü seçimi. Seçim sayfalar arasında korunur."""
-    st.sidebar.markdown(f"#### {UYGULAMA_ADI}")
+    """Kenar çubuğu: logo, tahmin sayfaları, otel türü seçimi ve en altta bilgi sayfaları.
+
+    Streamlit'in kendi sayfa listesi kapalı (.streamlit/config.toml, showSidebarNavigation);
+    menü burada kuruluyor. Otel seçimi sayfalar arasında korunur."""
+    st.sidebar.html(logo_html(yazi_rem=1.75, hareketli=True))
+    _bolum_basligi("Tahmin")
+    st.sidebar.page_link("Ana_Sayfa.py", label="Ana Sayfa", icon=":material/home:")
+    st.sidebar.page_link("pages/1_Tek_Rezervasyon.py", label="Tek Rezervasyon", icon=":material/person:")
+    st.sidebar.page_link("pages/3_Toplu_Tahmin.py", label="Toplu Tahmin", icon=":material/table_view:")
+
     secenekler = list(OTEL)
     mevcut = st.session_state.get("otel_secimi", secenekler[0])
     secim = st.sidebar.selectbox("Oteliniz", secenekler, index=secenekler.index(mevcut),
-                                 format_func=OTEL.get)
+                                 format_func=OTEL.get,
+                                 help="Risk sınırları seçtiğiniz otele göre ayarlanır.")
     st.session_state["otel_secimi"] = secim
+
+    # Bilgi sayfaları kenar çubuğunun en altında: kenar çubuğu ekran boyunda bir sütun yapılıyor,
+    # bu kutunun sarmalayıcısı (stLayoutWrapper) da sütunun dibine itiliyor.
+    st.sidebar.html("""<style>
+[data-testid="stSidebarUserContent"] { display:flex; flex-direction:column; min-height:calc(100vh - 6.5rem); padding-bottom:1.5rem; }
+[data-testid="stSidebarUserContent"] > div { flex:1; display:flex; flex-direction:column; }
+[data-testid="stSidebarUserContent"] > div > [data-testid="stVerticalBlock"] { flex:1; }
+[data-testid="stLayoutWrapper"]:has(> .st-key-bilgi_menusu) { margin-top:auto; }
+</style>""")
+    with st.sidebar.container(key="bilgi_menusu"):
+        _bolum_basligi("Bilgi", st)
+        st.page_link("pages/2_Analiz.py", label="Analiz", icon=":material/bar_chart:")
+        st.page_link("pages/4_Model.py", label="Model", icon=":material/insights:")
     return secim
 
 
@@ -61,21 +89,6 @@ def model_getir() -> dict | None:
 
 def _ondalik(sayi: float) -> str:
     return f"{sayi:.2f}".replace(".", ",")
-
-
-def model_notu(paket: dict) -> None:
-    """Kenar çubuğunda "Model hakkında": model, eşikler ve modelin eğitimde görmediği veride ölçülen başarı."""
-    with st.sidebar.expander("Model hakkında"):
-        st.write(paket["aciklama"])
-        esik = paket["esikler"]
-        st.write(f"Karar eşiği: {OTEL['City Hotel']} {_ondalik(esik['City Hotel'])}, "
-                 f"{OTEL['Resort Hotel']} {_ondalik(esik['Resort Hotel'])}")
-        skor = paket["dogrulama_skoru"]
-        st.write("Doğrulama verisinde (modelin eğitimde görmediği rezervasyonlar) ölçülen başarı:")
-        st.write(f"- F1: {_ondalik(skor['Genel'])} ({OTEL['City Hotel']} {_ondalik(skor['City Hotel'])}, "
-                 f"{OTEL['Resort Hotel']} {_ondalik(skor['Resort Hotel'])})\n"
-                 f"- ROC-AUC: {_ondalik(skor['roc_auc'])}\n- PR-AUC: {_ondalik(skor['pr_auc'])}")
-        st.caption(f"Oluşturma: {paket['olusturma']}")
 
 
 # --- Sonuç görünümü ---------------------------------------------------------
@@ -165,3 +178,62 @@ def etken_grafigi(artiranlar: list, azaltanlar: list) -> None:
     <span>← riski azaltır</span><span>riski artırır →</span></div>
   <ul style="margin:0;padding:0">{''.join(ogeler)}</ul>
 </div>""")
+
+# --- Logo ve sayfa altı ---------------------------------------------------------
+
+def _goz(hareketli: bool = False, renk: str = KOBALT) -> str:
+    """Logodaki tek göz: halka ve sağa, yani geleceğe bakan göz bebeği.
+    hareketli=True: 5 saniyelik döngüde göz bebeği önce sola (geçmişe) bakar, sonra sağa döner,
+    ardından üstten bir göz kapağı inip kalkar. Hepsi SVG'nin içinde, aynı saatle çalışır;
+    "hareketi azalt" ayarı açıksa durur. Yalnızca kenar çubuğundaki logoda kullanılıyor."""
+    stil = kapak = ""
+    if hareketli:
+        stil = ('<style>.p{animation:bak 5s infinite}.k{animation:kapak 5s infinite}'
+                '@keyframes bak{0%,15%{transform:translateX(0)}25%,45%{transform:translateX(-10px)}55%,100%{transform:translateX(0)}}'
+                '@keyframes kapak{0%,80%,100%{transform:translateY(-42px)}84%,85%{transform:translateY(0)}}'
+                '@media (prefers-reduced-motion:reduce){.p,.k{animation:none}}</style>'
+                '<defs><clipPath id="ic"><circle cx="20" cy="20" r="18"/></clipPath></defs>')
+        kapak = f'<g clip-path="url(#ic)"><rect class="k" x="0" y="0" width="40" height="40" fill="{renk}" transform="translate(0 -42)"/></g>'
+    return (f'<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">{stil}'
+            f'<circle cx="20" cy="20" r="16.5" fill="#FFFFFF" stroke="{renk}" stroke-width="7"/>'
+            f'<circle class="p" cx="25" cy="21" r="7.5" fill="{renk}"/>{kapak}</svg>')
+
+
+def logo_simge() -> str:
+    """Tarayıcı sekmesindeki simge: logodaki iki göz yan yana (gorsel/simge.svg bundan üretildi)."""
+    return ('<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">'
+            f'<circle cx="31" cy="60" r="24" fill="#FFFFFF" stroke="{KOBALT}" stroke-width="10"/>'
+            f'<circle cx="38" cy="61" r="11" fill="{KOBALT}"/>'
+            f'<circle cx="89" cy="60" r="24" fill="#FFFFFF" stroke="{KOBALT}" stroke-width="10"/>'
+            f'<circle cx="96" cy="61" r="11" fill="{KOBALT}"/></svg>')
+
+
+def logo_html(yazi_rem: float, hareketli: bool = False) -> str:
+    """Logo: "Good to Know" yazısında "Good"un iki "o"su sağa, yani geleceğe bakan iki göz.
+    Gözler yazıyla birlikte büyüyüp küçülür (em). hareketli=True ise gözler etrafa bakıp kırpılır
+    (bkz. _goz). st.html SVG etiketlerini temizlediği için gözler resim (data URI) olarak gömülür."""
+    import base64
+    kaynak = "data:image/svg+xml;base64," + base64.b64encode(_goz(hareketli).encode()).decode()
+    goz = f'<img src="{kaynak}" alt="" style="width:.62em;height:.62em;margin:0 .02em;vertical-align:baseline">'
+    return (f'<span role="img" aria-label="{UYGULAMA_ADI}" style="font-size:{yazi_rem}rem;font-weight:700;'
+            f'letter-spacing:-.03em;color:{KOBALT};white-space:nowrap;line-height:1.1">G{goz}{goz}d to Know</span>')
+
+
+def dur() -> None:
+    """Sayfayı erken bitirir (st.stop), ama önce sayfa altını çizer; böylece her sayfada görünür.
+    Bir sütunun içinden değil, sayfanın ana akışından çağrılmalı."""
+    sayfa_alti()
+    st.stop()
+
+
+def sayfa_alti() -> None:
+    """Her sayfanın en altındaki bölüm: logo, kısa açıklama ve bilgi sayfaları."""
+    st.divider()
+    sol, sag = st.columns([3, 1], gap="large")
+    with sol:
+        st.html(logo_html(yazi_rem=1.1))
+        st.caption("Oteller için iptal tahmini: riskli rezervasyonu önceden görün.")
+    with sag:
+        st.caption("BİLGİ")
+        st.page_link("pages/2_Analiz.py", label="Analiz")
+        st.page_link("pages/4_Model.py", label="Model")
