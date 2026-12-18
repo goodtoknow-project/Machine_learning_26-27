@@ -32,23 +32,17 @@ def _bolum_basligi(metin: str, yer=None) -> None:
                     f'letter-spacing:.08em;text-transform:uppercase;color:{TAS_GRISI}">{metin}</div>')
 
 
-def otel_ayari() -> str:
-    """Kenar çubuğu: logo, tahmin sayfaları, otel türü seçimi ve en altta bilgi sayfaları.
+def kenar_cubugu() -> None:
+    """Kenar çubuğu: logo, tahmin sayfaları ve en altta bilgi sayfaları.
 
     Streamlit'in kendi sayfa listesi kapalı (.streamlit/config.toml, showSidebarNavigation);
-    menü burada kuruluyor. Otel seçimi sayfalar arasında korunur."""
+    menü burada kuruluyor. Otel seçimi kenar çubuğunda değil, işe yaradığı sayfaların içinde
+    (otel_secimi)."""
     st.sidebar.html(logo_html(yazi_rem=1.75, hareketli=True))
     _bolum_basligi("Tahmin")
     st.sidebar.page_link("Ana_Sayfa.py", label="Ana Sayfa", icon=":material/home:")
     st.sidebar.page_link("pages/1_Tek_Rezervasyon.py", label="Tek Rezervasyon", icon=":material/person:")
     st.sidebar.page_link("pages/3_Toplu_Tahmin.py", label="Toplu Tahmin", icon=":material/table_view:")
-
-    secenekler = list(OTEL)
-    mevcut = st.session_state.get("otel_secimi", secenekler[0])
-    secim = st.sidebar.selectbox("Oteliniz", secenekler, index=secenekler.index(mevcut),
-                                 format_func=OTEL.get,
-                                 help="Risk sınırları seçtiğiniz otele göre ayarlanır.")
-    st.session_state["otel_secimi"] = secim
 
     # Bilgi sayfaları kenar çubuğunun en altında: kenar çubuğu ekran boyunda bir sütun yapılıyor,
     # bu kutunun sarmalayıcısı (stLayoutWrapper) da sütunun dibine itiliyor.
@@ -62,6 +56,19 @@ def otel_ayari() -> str:
         _bolum_basligi("Bilgi", st)
         st.page_link("pages/2_Analiz.py", label="Analiz", icon=":material/bar_chart:")
         st.page_link("pages/4_Model.py", label="Model", icon=":material/insights:")
+
+
+def otel_secimi(anahtar: str) -> str:
+    """Sayfanın içinde "Şehir oteli | Tatil oteli" seçimi. Seçim sayfalar arasında korunur:
+    son seçilen otel st.session_state["otel_secimi"]'nde tutulur, her sayfa kendi düğmesini
+    (anahtar) o değerle açar."""
+    secenekler = list(OTEL)
+    mevcut = st.session_state.get("otel_secimi", secenekler[0])
+    secim = st.segmented_control("Otel", secenekler, default=mevcut, format_func=OTEL.get,
+                                 key=f"otel_{anahtar}", label_visibility="collapsed")
+    if secim is None:          # aynı düğmeye tekrar basılınca seçim boşalır; son oteli koru
+        secim = mevcut
+    st.session_state["otel_secimi"] = secim
     return secim
 
 

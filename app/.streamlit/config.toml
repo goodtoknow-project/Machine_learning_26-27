@@ -5,7 +5,7 @@
 # Yazı tipi Google Fonts'tan gelir; internet yoksa sistemin sans-serif yazı tipi kullanılır.
 
 [client]
-# Streamlit'in kendi sayfa listesi kapalı; menü ortak.otel_ayari() içinde kuruluyor
+# Streamlit'in kendi sayfa listesi kapalı; menü ortak.kenar_cubugu() içinde kuruluyor
 # (tahmin sayfaları üstte, bilgi sayfaları altta).
 showSidebarNavigation = false
 # Sağ üstteki Deploy düğmesi gizli; uygulama yerelde çalıştırılıyor.

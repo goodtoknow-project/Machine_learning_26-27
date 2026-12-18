@@ -13,7 +13,7 @@ from alanlar import DEPOZITO, KAYNAK, MUSTERI_TURU, ODA_TIPI, PANSIYON, VARSAYIL
 
 ortak.sayfa_ayari("Tek Rezervasyon")
 
-otel = ortak.otel_ayari()
+ortak.kenar_cubugu()
 paket = ortak.model_getir()
 if paket is None:
     ortak.dur()
@@ -29,6 +29,9 @@ def secim(etiket, sozluk, varsayilan_anahtar, **kw):
 
 bugun = date.today()
 form_sutunu, sonuc_sutunu = st.columns([3, 2], gap="large")
+
+with form_sutunu:
+    otel = ortak.otel_secimi("tek")
 
 with form_sutunu, st.form("rezervasyon", border=False):
     st.caption("Çoğu alan en sık görülen değerle dolu gelir; yalnızca farklı olanları değiştirin.")

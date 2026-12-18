@@ -16,11 +16,11 @@ from alanlar import OTEL
 
 ortak.sayfa_ayari()
 
-otel = ortak.otel_ayari()
+ortak.kenar_cubugu()
 paket = ortak.model_getir()
 
 st.html(ortak.logo_html(yazi_rem=3.25))
-st.write("Rezervasyonun iptal olasılığını, daha rezervasyon anında öğrenin.")
+st.write("Bir rezervasyonun iptal olasılığını, rezervasyonu alırken öğrenin.")
 
 sol, sag = st.columns([3, 2], gap="large")
 
@@ -41,12 +41,12 @@ with sol:
             "1. Sol menüden otelinizi seçin; risk sınırları otele göre ayarlanır.\n"
             "2. Tek bir rezervasyon için **Tek Rezervasyon**'u, bir liste için **Toplu Tahmin**'i açın.\n"
             "3. Riskli rezervasyonda misafirden teyit alın ya da depozito isteyin; doluluk planını "
-            "buna göre yapın.\n\n"
-            "Geçmiş verinin özeti **Analiz**'de, modelin başarısı ve dayandığı bilgiler **Model**'de."
+            "buna göre yapın."
         )
 
 with sag:
     st.subheader("Risk seviyeleri")
+    otel = ortak.otel_secimi("ana")
     sinirlar = tahmin.ekran_sinirlari(paket, otel) if paket is not None else None
     satirlar = "".join(
         f"""<tr>
@@ -68,6 +68,6 @@ with sag:
 </table>""")
     st.caption(f"Sınırlar {OTEL[otel].lower()} için. Yüksek: modelin rezervasyonu iptal olarak "
                "tahmin ettiği seviye. Orta ve Yüksek birlikte, geçmişte iptal edilen rezervasyonların "
-               "%90'ını kapsıyor. Oteli sol menüden değiştirince sınırlar da değişir.")
+               "%90'ını kapsıyor.")
 
 ortak.sayfa_alti()

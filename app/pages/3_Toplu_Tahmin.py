@@ -17,7 +17,7 @@ from alanlar import AYLAR_EN, DEPOZITO, OTEL
 
 ortak.sayfa_ayari("Toplu Tahmin")
 
-ortak.otel_ayari()
+ortak.kenar_cubugu()
 paket = ortak.model_getir()
 if paket is None:
     ortak.dur()
@@ -65,8 +65,8 @@ ozet = f"{len(sonuc)} rezervasyon: " + ", ".join(parcalar) + " riskli"
 if (~hesaplanan).any():
     ozet += f"; {(~hesaplanan).sum()} satır hesaplanamadı (nedeni tablonun Not sütununda)"
 st.write(ozet + ".")
-st.caption("Her rezervasyon kendi otelinin risk sınırlarıyla değerlendirilir; sol menüdeki otel seçimi "
-           "bu sayfayı etkilemez. Tablo en riskli rezervasyondan başlayarak sıralıdır.")
+st.caption("Her rezervasyon dosyadaki kendi otelinin risk sınırlarıyla değerlendirilir. "
+           "Tablo en riskli rezervasyondan başlayarak sıralıdır.")
 
 # --- Tablo --------------------------------------------------------------------
 ay_no = {a: i + 1 for i, a in enumerate(AYLAR_EN)}

@@ -19,7 +19,7 @@ from alanlar import GEREKCE_GRUBU, OTEL
 
 ortak.sayfa_ayari("Model")
 
-ortak.otel_ayari()
+ortak.kenar_cubugu()
 paket = ortak.model_getir()
 if paket is None:
     ortak.dur()
