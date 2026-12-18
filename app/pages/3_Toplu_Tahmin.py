@@ -38,6 +38,7 @@ with sag:
     with st.expander("Gerekli sütunlar"):
         st.write(", ".join(f"`{s}`" for s in tahmin.TOPLU_SUTUNLAR))
         st.caption("Otel `City Hotel` ya da `Resort Hotel`, giriş ayı İngilizce ay adı (örn. July). "
+                   "Hafta numarası giriş tarihinden hesaplanır, dosyada olması gerekmez. "
                    "`agent` ve `company` boş bırakılabilir: dolu olması acente ya da şirket kaydı "
                    "olduğu anlamına gelir.")
 
@@ -83,18 +84,17 @@ tablo = pd.DataFrame({
     "Giriş": giris.dt.strftime("%d.%m.%Y").fillna(""),
     "Gece": gece,
     "Depozito": ham["deposit_type"].map(DEPOZITO).fillna(ham["deposit_type"]),
-    "İptal olasılığı": sonuc["iptal_olasiligi"].map(lambda x: "" if pd.isna(x) else f"%{x * 100:.0f}"),
-    "_sira": sonuc["iptal_olasiligi"],
+    "İptal olasılığı": sonuc["iptal_olasiligi"] * 100,    # sayı: başlığa tıklayınca doğru sıralansın
     "Risk": sonuc["risk_seviyesi"],
     "Not": sonuc["not"],
-}).sort_values("_sira", ascending=False, na_position="last").drop(columns="_sira")
+}).sort_values("İptal olasılığı", ascending=False, na_position="last")
 
 st.dataframe(
     tablo, hide_index=True, width="stretch",
     column_config={
         "Satır": st.column_config.NumberColumn(help="Yüklenen dosyadaki satır numarası"),
         "Gece": st.column_config.NumberColumn(format="%d"),
-        "İptal olasılığı": st.column_config.TextColumn(),
+        "İptal olasılığı": st.column_config.NumberColumn(format="%%%.0f"),
         "Not": st.column_config.TextColumn(width="large"),
     },
 )
