@@ -2,7 +2,9 @@
 
 Sayılar ve grafikler 16_degerlendirme_grafikleri.ipynb'nin kaydettiği dosyalardan okunur
 (reports/model_skorlari.csv, reports/model_onem_final.csv, reports/figures/model_*_final*.png).
-Hepsi doğrulama setinde ve rezervasyon başına; test seti kullanılmadı.
+Bunlar doğrulama setinde ve rezervasyon başına. Test seti model, eşik ve kalibrasyon seçiminde
+kullanılmadı; final ölçüm için 23_final_degerlendirme.ipynb'de bir kez açıldı. O ölçümün sonucu
+(reports/test_skoru.csv) teknik ayrıntılarda doğrulamanın yanında gösterilir.
 """
 import sys
 from pathlib import Path
@@ -29,6 +31,7 @@ SKORLAR = RAPOR / "model_skorlari.csv"
 ONEM = RAPOR / "model_onem_final.csv"
 KARISIKLIK = RAPOR / "figures" / "model_karisiklik_final_lightgbm.png"
 EGRILER = RAPOR / "figures" / "model_roc_pr_karsilastirma_final.png"
+TEST = RAPOR / "test_skoru.csv"  # 23_final_degerlendirme.ipynb kaydeder
 FINAL_AD = "LightGBM (ayarlı, final)"
 
 # Öznitelik önemi grafiğinde her sütunun kendi adı. Tek Rezervasyon'daki gerekçe, benzer sütunları
@@ -161,8 +164,32 @@ def satir(r) -> str:
 
 baslik = "".join(f'<th style="font-weight:400;padding:.3rem .6rem;text-align:right">{ad}</th>' for _, ad in SUTUNLAR)
 
+# Doğrulama ve test yan yana (final model). Doğrulama: skor tablosunun final satırı ve paketteki otel
+# skorları; test: 23_final_degerlendirme.ipynb'nin kaydettiği tek ölçüm.
+TEST_SATIRLARI = [("F1", "f1", "Genel"), (f"F1, {OTEL['City Hotel'].lower()}", "City Hotel", "City Hotel"),
+                  (f"F1, {OTEL['Resort Hotel'].lower()}", "Resort Hotel", "Resort Hotel"),
+                  ("F1 (tek rezervasyon)", "f1_tek", "f1_tek"), ("Precision", "precision", "precision"),
+                  ("Recall", "recall", "recall"), ("ROC-AUC", "roc_auc", "roc_auc"), ("PR-AUC", "pr_auc", "pr_auc")]
 
-with st.expander("Teknik ayrıntılar: model karşılaştırması, eğriler ve karmaşıklık matrisi"):
+
+def test_tablosu(test: pd.Series) -> str:
+    dogrulama = {**final.to_dict(), "City Hotel": skor["City Hotel"], "Resort Hotel": skor["Resort Hotel"]}
+    hucre = 'style="padding:.45rem .6rem;text-align:right"'
+    satirlar = "".join(
+        f'<tr style="border-top:1px solid #D6DCE4"><td style="padding:.45rem 0">{ad}</td>'
+        f'<td {hucre}>{ondalik(float(dogrulama[d]))}</td><td {hucre}>{ondalik(float(test[t]))}</td></tr>'
+        for ad, d, t in TEST_SATIRLARI)
+    return f"""
+    <table style="border-collapse:collapse;width:100%;max-width:34rem;color:{ortak.MUREKKEP};font-variant-numeric:tabular-nums">
+      <thead><tr style="font-size:.85rem;color:{ortak.TAS_GRISI}">
+        <th style="font-weight:400;padding:.3rem 0;text-align:left">Ölçü</th>
+        <th style="font-weight:400;padding:.3rem .6rem;text-align:right">Doğrulama<br>(modeli bununla seçtik)</th>
+        <th style="font-weight:400;padding:.3rem .6rem;text-align:right">Test<br>(en sonda bir kez ölçüldü)</th></tr></thead>
+      <tbody>{satirlar}</tbody>
+    </table>"""
+
+
+with st.expander("Teknik ayrıntılar: model karşılaştırması, test sonucu, eğriler ve karmaşıklık matrisi"):
     st.write(
         f"Model, hiperparametreleri 5 katlı çapraz doğrulamayla ayarlanmış bir LightGBM. Yalnızca eğitim "
         f"verisiyle eğitildi; sonuçlar doğrulama verisinde, rezervasyon başına ölçüldü. Her otelin kendi "
@@ -184,6 +211,18 @@ with st.expander("Teknik ayrıntılar: model karşılaştırması, eğriler ve k
         "İlk beş model varsayılan ayarlarla eğitildi, eşikleri doğrulama verisinde seçildi; bu yüzden F1'leri "
         "biraz iyimserdir. Final modelin eşikleri eğitim verisinde seçildi ve doğrulamada değiştirilmedi."
     )
+    st.markdown("**Doğrulama ve test**")
+    if TEST.exists():
+        st.html(test_tablosu(pd.read_csv(TEST, index_col="olcu")["deger"]))
+        st.caption(
+            "Modeli, ayarlarını ve eşikleri doğrulama verisine bakarak seçtik; bu yüzden oradaki skorlar biraz "
+            "iyimser olabilir. Test verisi hiçbir seçimde kullanılmadı: en sonda bir kez ölçüldü ve sonuca bakıp "
+            "hiçbir şey değiştirilmedi. Testte F1 biraz düşük, sıralama gücü (ROC-AUC) neredeyse aynı. "
+            f"{OTEL['Resort Hotel']}nde fark daha büyük: orada veri daha az, skor da verinin hangi parçasına "
+            "bakıldığına göre çok oynuyor."
+        )
+    else:
+        st.caption("Test sonucu henüz kaydedilmemiş: notebooks/23_final_degerlendirme.ipynb çalıştırılınca oluşur.")
     st.markdown("**ROC ve precision-recall eğrileri**")
     st.image(str(EGRILER), width="stretch")
     st.caption("Sol: yakalanan iptal oranı ile yanlış alarm oranı (ROC). Sağ: yakalanan iptal oranı ile "
