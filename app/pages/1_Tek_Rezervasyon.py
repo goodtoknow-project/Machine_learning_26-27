@@ -13,11 +13,10 @@ from alanlar import DEPOZITO, KAYNAK, MUSTERI_TURU, ODA_TIPI, PANSIYON, VARSAYIL
 
 ortak.sayfa_ayari("Tek Rezervasyon")
 
-otel = ortak.otel_ayari()
+ortak.kenar_cubugu()
 paket = ortak.model_getir()
 if paket is None:
-    st.stop()
-ortak.model_notu(paket)
+    ortak.dur()
 
 st.title("Tek Rezervasyon")
 
@@ -31,7 +30,19 @@ def secim(etiket, sozluk, varsayilan_anahtar, **kw):
 bugun = date.today()
 form_sutunu, sonuc_sutunu = st.columns([3, 2], gap="large")
 
-with form_sutunu, st.form("rezervasyon", border=False):
+with form_sutunu:
+    otel = ortak.otel_secimi("tek")
+
+# "Yeni rezervasyon" düğmesi formun numarasını artırır: Streamlit numarası değişen formu yeni bir
+# form sayar, bütün alanlar varsayılan değerleriyle gelir ve önceki sonuç ekrandan kalkar.
+form_no = st.session_state.setdefault("tek_form_no", 0)
+
+
+def yeni_rezervasyon() -> None:
+    st.session_state["tek_form_no"] += 1
+
+
+with form_sutunu, st.form(f"rezervasyon_{form_no}", border=False):
     st.caption("Çoğu alan en sık görülen değerle dolu gelir; yalnızca farklı olanları değiştirin.")
     st.subheader("Misafir ve tarih")
     c1, c2 = st.columns(2)
@@ -77,7 +88,7 @@ if not gonder:
         st.subheader("Sonuç")
         st.write("Rezervasyon bilgilerini girip \"İptal riskini hesapla\" düğmesine basın. "
                  "İptal olasılığı, ne yapmanız gerektiği ve sonucu etkileyen bilgiler burada görünür.")
-    st.stop()
+    ortak.dur()
 
 bilgi = dict(
     otel=otel, rezervasyon_tarihi=rezervasyon_tarihi, giris=giris, cikis=cikis,
@@ -93,8 +104,10 @@ with sonuc_sutunu:
     if hatalar:
         st.write("Risk hesaplanamadı. Şunları düzeltip yeniden deneyin:")
         st.markdown("\n".join(f"- {h}" for h in hatalar))
-        st.stop()
+if hatalar:
+    ortak.dur()
 
+with sonuc_sutunu:
     X = tahmin.ozellikleri_hazirla(bilgi, paket)
     olasilik = float(tahmin.iptal_olasiligi(paket, X)[0])      # düzeltilmemiş: karar bununla
     seviye = tahmin.risk_seviyesi(paket, olasilik, otel)
@@ -110,3 +123,8 @@ with sonuc_sutunu:
     ortak.etken_grafigi(neden["artiranlar"], neden["azaltanlar"])
     st.caption("Çubuklar, bu rezervasyonun hangi bilgilerinin riski ortalama bir rezervasyona göre "
                "artırdığını ya da azalttığını gösterir. Uzun çubuk, büyük etki demektir.")
+
+    st.button("Yeni rezervasyon", icon=":material/restart_alt:", on_click=yeni_rezervasyon,
+              help="Formu varsayılan değerlere döndürür ve bu sonucu temizler. Seçili otel değişmez.")
+
+ortak.sayfa_alti()

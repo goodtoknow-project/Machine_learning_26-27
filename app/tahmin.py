@@ -245,14 +245,13 @@ def gerekce(paket: dict, X: pd.DataFrame, bilgi: dict, adet: int = 3,
 # Satırlar eğitimdeki temizlik adımlarından, 19'da build_dataset() ile birebir aynı olduğu kontrol edilen
 # sırayla geçer: clean_invalid_records → add_has_company → handle_missing → ozellikleri_ekle.
 TOPLU_SUTUNLAR = [
-    "hotel", "lead_time", "arrival_date_year", "arrival_date_month", "arrival_date_week_number",
-    "arrival_date_day_of_month", "stays_in_weekend_nights", "stays_in_week_nights", "adults", "children",
+    "hotel", "lead_time", "arrival_date_year", "arrival_date_month", "arrival_date_day_of_month", "stays_in_weekend_nights", "stays_in_week_nights", "adults", "children",
     "babies", "meal", "market_segment", "distribution_channel", "is_repeated_guest",
     "previous_bookings_not_canceled", "reserved_room_type", "deposit_type", "agent", "company",
     "days_in_waiting_list", "customer_type", "adr",
 ]
 # children boş olabilir (eğitimdeki gibi 0 sayılır); agent ve company'de yalnızca dolu/boş olması kullanılır.
-_SAYISAL = ["lead_time", "arrival_date_year", "arrival_date_week_number", "arrival_date_day_of_month",
+_SAYISAL = ["lead_time", "arrival_date_year", "arrival_date_day_of_month",
             "stays_in_weekend_nights", "stays_in_week_nights", "adults", "children", "babies",
             "is_repeated_guest", "previous_bookings_not_canceled", "days_in_waiting_list", "adr"]
 
@@ -260,11 +259,11 @@ _SAYISAL = ["lead_time", "arrival_date_year", "arrival_date_week_number", "arriv
 def toplu_ornek() -> pd.DataFrame:
     """İndirilebilir örnek dosya: gerekli sütunlar ve uydurma üç rezervasyon (veri setinden alınmadı)."""
     return pd.DataFrame([
-        ["City Hotel", 45, 2027, "March", 11, 12, 1, 2, 2, 0, 0, "BB", "Online TA", "TA/TO", 0, 0, "A",
+        ["City Hotel", 45, 2027, "March", 12, 1, 2, 2, 0, 0, "BB", "Online TA", "TA/TO", 0, 0, "A",
          "No Deposit", 9, None, 0, "Transient", 110.0],
-        ["Resort Hotel", 120, 2027, "July", 28, 8, 2, 5, 2, 1, 0, "HB", "Offline TA/TO", "TA/TO", 0, 0, "D",
+        ["Resort Hotel", 120, 2027, "July", 8, 2, 5, 2, 1, 0, "HB", "Offline TA/TO", "TA/TO", 0, 0, "D",
          "No Deposit", 240, None, 0, "Transient", 165.0],
-        ["City Hotel", 7, 2027, "February", 6, 2, 0, 1, 1, 0, 0, "BB", "Corporate", "Corporate", 1, 3, "A",
+        ["City Hotel", 7, 2027, "February", 2, 0, 1, 1, 0, 0, "BB", "Corporate", "Corporate", 1, 3, "A",
          "No Deposit", None, 40, 0, "Transient", 85.0],
     ], columns=TOPLU_SUTUNLAR)
 
@@ -305,6 +304,9 @@ def toplu_tahmin(ham: pd.DataFrame, paket: dict) -> pd.DataFrame:
         "year": df["arrival_date_year"], "month": df["arrival_date_month"].map({a: i + 1 for i, a in enumerate(AYLAR_EN)}),
         "day": df["arrival_date_day_of_month"]}), errors="coerce")
     isaretle(tarih.isna(), "Giriş tarihi geçersiz")
+    # Hafta numarası dosyadan alınmaz, tarihten Tek Rezervasyon'daki kuralla hesaplanır: veri setinin
+    # hafta numarası ISO haftası değildir, elle doldurulunca kolayca yanlış olur.
+    df["arrival_date_week_number"] = tarih.map(lambda t: hafta_numarasi(t.date()) if pd.notna(t) else np.nan)
 
     uygun = df[sonuc["not"] == ""]
     temiz = clean_invalid_records(uygun)

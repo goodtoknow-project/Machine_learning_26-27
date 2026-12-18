@@ -17,11 +17,10 @@ from alanlar import AYLAR_EN, DEPOZITO, OTEL
 
 ortak.sayfa_ayari("Toplu Tahmin")
 
-ortak.otel_ayari()
+ortak.kenar_cubugu()
 paket = ortak.model_getir()
 if paket is None:
-    st.stop()
-ortak.model_notu(paket)
+    ortak.dur()
 
 st.title("Toplu Tahmin")
 
@@ -39,23 +38,24 @@ with sag:
     with st.expander("Gerekli sütunlar"):
         st.write(", ".join(f"`{s}`" for s in tahmin.TOPLU_SUTUNLAR))
         st.caption("Otel `City Hotel` ya da `Resort Hotel`, giriş ayı İngilizce ay adı (örn. July). "
+                   "Hafta numarası giriş tarihinden hesaplanır, dosyada olması gerekmez. "
                    "`agent` ve `company` boş bırakılabilir: dolu olması acente ya da şirket kaydı "
                    "olduğu anlamına gelir.")
 
 if dosya is None:
-    st.stop()
+    ortak.dur()
 
 try:
     ham = pd.read_csv(dosya)
 except (pd.errors.ParserError, UnicodeDecodeError, pd.errors.EmptyDataError):
     st.write("Dosya okunamadı. Virgülle ayrılmış bir CSV dosyası yükleyin.")
-    st.stop()
+    ortak.dur()
 
 try:
     sonuc = tahmin.toplu_tahmin(ham, paket)
 except ValueError as hata:
     st.write(f"{hata}. Örnek dosyadaki sütun adlarını kullanın.")
-    st.stop()
+    ortak.dur()
 
 # --- Özet ---------------------------------------------------------------------
 st.divider()
@@ -66,8 +66,8 @@ ozet = f"{len(sonuc)} rezervasyon: " + ", ".join(parcalar) + " riskli"
 if (~hesaplanan).any():
     ozet += f"; {(~hesaplanan).sum()} satır hesaplanamadı (nedeni tablonun Not sütununda)"
 st.write(ozet + ".")
-st.caption("Her rezervasyon kendi otelinin risk sınırlarıyla değerlendirilir; sol menüdeki otel seçimi "
-           "bu sayfayı etkilemez. Tablo en riskli rezervasyondan başlayarak sıralıdır.")
+st.caption("Her rezervasyon dosyadaki kendi otelinin risk sınırlarıyla değerlendirilir. "
+           "Tablo en riskli rezervasyondan başlayarak sıralıdır.")
 
 # --- Tablo --------------------------------------------------------------------
 ay_no = {a: i + 1 for i, a in enumerate(AYLAR_EN)}
@@ -84,18 +84,17 @@ tablo = pd.DataFrame({
     "Giriş": giris.dt.strftime("%d.%m.%Y").fillna(""),
     "Gece": gece,
     "Depozito": ham["deposit_type"].map(DEPOZITO).fillna(ham["deposit_type"]),
-    "İptal olasılığı": sonuc["iptal_olasiligi"].map(lambda x: "" if pd.isna(x) else f"%{x * 100:.0f}"),
-    "_sira": sonuc["iptal_olasiligi"],
+    "İptal olasılığı": sonuc["iptal_olasiligi"] * 100,    # sayı: başlığa tıklayınca doğru sıralansın
     "Risk": sonuc["risk_seviyesi"],
     "Not": sonuc["not"],
-}).sort_values("_sira", ascending=False, na_position="last").drop(columns="_sira")
+}).sort_values("İptal olasılığı", ascending=False, na_position="last")
 
 st.dataframe(
     tablo, hide_index=True, width="stretch",
     column_config={
         "Satır": st.column_config.NumberColumn(help="Yüklenen dosyadaki satır numarası"),
         "Gece": st.column_config.NumberColumn(format="%d"),
-        "İptal olasılığı": st.column_config.TextColumn(),
+        "İptal olasılığı": st.column_config.NumberColumn(format="%%%.0f"),
         "Not": st.column_config.TextColumn(width="large"),
     },
 )
@@ -106,3 +105,5 @@ indir["risk_seviyesi"] = sonuc["risk_seviyesi"]
 indir["not"] = sonuc["not"]
 st.download_button("Sonuçları indir (CSV)", indir.to_csv(index=False).encode("utf-8"),
                    file_name="iptal_riski_sonuclari.csv", mime="text/csv")
+
+ortak.sayfa_alti()
