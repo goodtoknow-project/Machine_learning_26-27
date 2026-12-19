@@ -38,7 +38,8 @@ with sol:
             st.switch_page("pages/3_Toplu_Tahmin.py")
     with st.expander("Nasıl kullanılır?"):
         st.markdown(
-            "1. Sol menüden otelinizi seçin; risk sınırları otele göre ayarlanır.\n"
+            "1. Sağdaki **Risk seviyeleri** bölümünden otelinizi seçin; risk sınırları otele göre "
+            "ayarlanır ve seçim diğer sayfalarda da korunur.\n"
             "2. Tek bir rezervasyon için **Tek Rezervasyon**'u, bir liste için **Toplu Tahmin**'i açın.\n"
             "3. Riskli rezervasyonda misafirden teyit alın ya da depozito isteyin; doluluk planını "
             "buna göre yapın."
