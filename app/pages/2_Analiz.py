@@ -17,7 +17,7 @@ from alanlar import AYLAR_EN, DEPOZITO, OTEL
 
 ortak.sayfa_ayari("Analiz")
 
-otel = ortak.otel_ayari()
+ortak.kenar_cubugu()
 
 AYLAR_TR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz",
             "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
@@ -144,6 +144,9 @@ def en_yuksek_dusuk(t: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
 
 
 # ---------------------------------------------------------------- sayfa
+st.title("Analiz")
+otel = ortak.otel_secimi("analiz")
+
 tum = veri_yukle()
 df = tum[tum["hotel"] == otel]
 w = df["grup_buyuklugu"]
@@ -152,14 +155,12 @@ diger_otel = tum[tum["hotel"] != otel]
 diger_oran = (diger_otel["grup_buyuklugu"] * diger_otel["is_canceled"]).sum() / diger_otel["grup_buyuklugu"].sum()
 diger_ad = OTEL[diger_otel["hotel"].iloc[0]].lower()
 
-st.title("Analiz")
 st.write(
     f"Veri setinde {OTEL[otel].lower()} için 2015–2017 arasında {sayi(int(w.sum()))} rezervasyon var; "
     f"bunların {sayi(int((w * df['is_canceled']).sum()))} tanesi iptal edilmiş "
     f"({yuzde(ortalama)}). Aşağıdaki grafikler iptallerin nerede yoğunlaştığını gösterir."
 )
-st.caption(f"Karşılaştırma için {diger_ad}nde iptal oranı {yuzde(diger_oran)}. "
-           "Otel türünü sol menüden değiştirebilirsiniz.")
+st.caption(f"Karşılaştırma için {diger_ad}nde iptal oranı {yuzde(diger_oran)}.")
 
 ust_sol, ust_sag = st.columns(2, gap="large")
 alt_sol, alt_sag = st.columns(2, gap="large")
@@ -210,3 +211,5 @@ st.caption(
     "rezervasyon bir kez sayılarak hesaplanır. Bu sayfa modelin tahminlerini değil, geçmiş "
     "verinin özetini gösterir."
 )
+
+ortak.sayfa_alti()

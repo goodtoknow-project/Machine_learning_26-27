@@ -53,7 +53,8 @@ def zaman_bol(df):
 def zaman_deneyi(model_kur, esik, surum="gruplanmis+ozellik", ad="model", df=None, agirlik_adi=None):
     """Tarifi 2015–2016'da eğitir, 2017'de tahmin eder; skor_tablosu() için bir sözlük döndürür.
 
-    esik:        ana deneyde doğrulamada seçilen eşik (burada yeniden seçilmez).
+    esik:        ana deneyde seçilen eşik (burada yeniden seçilmez). Tek sayı ya da otele göre eşik için
+                 {"City Hotel": ..., "Resort Hotel": ...}; sözlükte her test satırına kendi otelinin eşiği uygulanır.
     surum:       "temizlik", "gruplanmis" ya da "gruplanmis+ozellik".
     agirlik_adi: tarif ağırlıklı eğitim içeriyorsa fit parametresinin adı
                  (ör. Pipeline için "model__sample_weight"); eğitimde grup_buyuklugu verilir.
@@ -75,6 +76,9 @@ def zaman_deneyi(model_kur, esik, surum="gruplanmis+ozellik", ad="model", df=Non
     model = model_kur(X_egt)
     fit_parametreleri = {agirlik_adi: egitim["grup_buyuklugu"]} if agirlik_adi else {}
     model.fit(X_egt, y_egt, **fit_parametreleri)
+
+    if isinstance(esik, dict):   # otele göre eşik (18, A2): satır başına eşik dizisi
+        esik = test["hotel"].map(esik).to_numpy()
 
     return {
         "model": ad,
